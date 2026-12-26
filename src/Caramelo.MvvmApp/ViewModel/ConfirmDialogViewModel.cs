@@ -3,7 +3,7 @@ using ReactiveUI.SourceGenerators;
 
 namespace Caramelo.MvvmApp.ViewModel;
 
-public sealed partial class ConfirmDialogViewModel : MvvmDialogViewModel<DialogMensageOptions, bool>
+public sealed partial class ConfirmDialogViewModel : MvvmDialogViewModel<DialogMessageOptions, bool>
 {
     #region Constructors
 
@@ -23,10 +23,10 @@ public sealed partial class ConfirmDialogViewModel : MvvmDialogViewModel<DialogM
 
     #region Methods
 
-    public override void Initialize(DialogMensageOptions parameter)
+    public override void Initialize(DialogMessageOptions parameter)
     {
-        Title = parameter.Titulo;
-        Message = parameter.Mensagem;
+        Title = parameter.Title;
+        Message = parameter.Message;
     }
 
     

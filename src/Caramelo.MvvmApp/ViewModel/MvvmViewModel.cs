@@ -22,7 +22,7 @@ public abstract partial class MvvmViewModel : ReactiveObject, IMvvmViewModel, IR
     {
         Service = service;
         Navigation = Service.GetRequiredService<INavigationService>();
-        Log = Service.GetRequiredService<ILogger<MvvmViewModel>>();
+        Log = Service.GetRequiredService<ILoggerFactory>().CreateLogger(GetType());
         Dialogs = Service.GetRequiredService<IDialogService>();
         IsBusy = false;
     }

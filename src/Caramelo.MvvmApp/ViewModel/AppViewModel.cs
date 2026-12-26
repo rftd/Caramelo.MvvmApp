@@ -32,6 +32,8 @@ public abstract class AppViewModel : RoutableViewModel
 
     #region Methods
 
+    public virtual Task<bool> CanCloseAsync() => Task.FromResult(true);
+
     protected void FinishApp(int code = 0)
     {
         finishApp.OnNext(code);

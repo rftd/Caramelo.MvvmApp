@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
@@ -9,12 +10,12 @@ using Caramelo.MvvmApp.ViewModel;
 
 namespace Caramelo.MvvmApp.Services.Impl;
 
-internal class NavigationService(IServiceProvider service) : INavigationService
+internal class NavigationService(IServiceProvider service) : INavigationService, IDisposable
 {
     #region Fields
 
     private readonly Subject<MvvmNavigateEventArgs> beforeNavigate = new();
-    private readonly ConditionalWeakTable<MvvmViewModel, TaskCompletionSource<object>> tcsResults = new();
+    private readonly ConditionalWeakTable<MvvmViewModel, TaskCompletionSource<object?>> tcsResults = new();
     private readonly IRouterService routerService = service.GetRequiredService<IRouterService>();
 
     #endregion Fields
@@ -34,6 +35,27 @@ internal class NavigationService(IServiceProvider service) : INavigationService
 
         if (await IsNavigationAllowed(args))
             await routerService.GetDefaultRouter().Navigate.Execute(view).ToTask();
+    }
+
+    public async Task GoToAndResetAsync<TModel>() where TModel : MvvmViewModel
+    {
+        var view = service.GetRequiredService<TModel>();
+        var args = new MvvmNavigateEventArgs(view, NavigationMode.Show);
+
+        if (await IsNavigationAllowed(args))
+            await routerService.GetDefaultRouter().NavigateAndReset.Execute(view).ToTask();
+    }
+
+    public async Task GoToAndResetAsync<TModel, TParameter>(TParameter parameter)
+        where TModel : MvvmViewModel<TParameter> where TParameter : notnull
+    {
+        var view = service.GetRequiredService<TModel>();
+        var args = new MvvmNavigateEventArgs(view, NavigationMode.Show);
+
+        if (!await IsNavigationAllowed(args)) return;
+
+        view.Initialize(parameter);
+        await routerService.GetDefaultRouter().NavigateAndReset.Execute(view).ToTask();
     }
 
     public async Task<TResult?> GoToAsync<TModel, TResult>()
@@ -135,17 +157,35 @@ internal class NavigationService(IServiceProvider service) : INavigationService
     {
         if (!await IsNavigationAllowed(args)) return default;
 
-        var completion = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var router = routerService.GetDefaultRouter();
+        var completion = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
         tcsResults.Add(viewModel, completion);
+
+        void OnStackChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if ((e.Action == NotifyCollectionChangedAction.Reset ||
+                 (e.OldItems != null && e.OldItems.Contains(viewModel))) &&
+                tcsResults.TryGetValue(viewModel, out _))
+            {
+                completion.TrySetResult(null);
+            }
+        }
 
         try
         {
             initialize?.Invoke();
-            await routerService.GetDefaultRouter().Navigate.Execute(viewModel).ToTask();
-            return (TResult)await completion.Task;
+            await router.Navigate.Execute(viewModel).ToTask();
+            router.NavigationStack.CollectionChanged += OnStackChanged;
+
+            if (!router.NavigationStack.Contains(viewModel))
+                completion.TrySetResult(null);
+
+            var raw = await completion.Task;
+            return raw is TResult typed ? typed : default;
         }
         finally
         {
+            router.NavigationStack.CollectionChanged -= OnStackChanged;
             tcsResults.Remove(viewModel);
         }
     }
@@ -156,8 +196,8 @@ internal class NavigationService(IServiceProvider service) : INavigationService
         var args = new MvvmNavigateEventArgs(viewModel, NavigationMode.Close);
         if (!await IsNavigationAllowed(args)) return;
 
-        TaskCompletionSource<object>? completion = null;
-        tcsResults.TryGetValue(viewModel, out completion);
+        tcsResults.TryGetValue(viewModel, out var completion);
+        tcsResults.Remove(viewModel);
 
         try
         {
@@ -178,6 +218,12 @@ internal class NavigationService(IServiceProvider service) : INavigationService
         {
             tcsResults.Remove(viewModel);
         }
+    }
+
+    public void Dispose()
+    {
+        beforeNavigate.OnCompleted();
+        beforeNavigate.Dispose();
     }
 
     #endregion Methods

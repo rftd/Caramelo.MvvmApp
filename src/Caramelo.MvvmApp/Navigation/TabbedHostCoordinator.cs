@@ -54,6 +54,8 @@ public class TabbedHostCoordinator<TTabItem>(
     
     private IDisposable? routerSubscription;
 
+    private bool handlingCollectionChanged;
+
     #endregion Fields
 
     #region Properties
@@ -102,33 +104,41 @@ public class TabbedHostCoordinator<TTabItem>(
     {
         if (eventArgs == null) return;
 
-        switch (eventArgs.Action)
+        handlingCollectionChanged = true;
+        try
         {
-            case NotifyCollectionChangedAction.Add:
-                if (eventArgs.NewItems != null)
-                {
-                    foreach (var item in eventArgs.NewItems)
+            switch (eventArgs.Action)
+            {
+                case NotifyCollectionChangedAction.Add:
+                    if (eventArgs.NewItems != null)
                     {
-                        if (item is IMvvmViewModel vm)
-                            AddTab(vm);
+                        foreach (var item in eventArgs.NewItems)
+                        {
+                            if (item is IMvvmViewModel vm)
+                                AddTab(vm);
+                        }
                     }
-                }
-                break;
+                    break;
 
-            case NotifyCollectionChangedAction.Remove:
-                if (eventArgs.OldItems != null)
-                {
-                    foreach (var item in eventArgs.OldItems)
+                case NotifyCollectionChangedAction.Remove:
+                    if (eventArgs.OldItems != null)
                     {
-                        if (item is IMvvmViewModel vm)
-                            RemoveTab(vm);
+                        foreach (var item in eventArgs.OldItems)
+                        {
+                            if (item is IMvvmViewModel vm)
+                                RemoveTab(vm);
+                        }
                     }
-                }
-                break;
+                    break;
 
-            case NotifyCollectionChangedAction.Reset:
-                Reset();
-                break;
+                case NotifyCollectionChangedAction.Reset:
+                    Reset();
+                    break;
+            }
+        }
+        finally
+        {
+            handlingCollectionChanged = false;
         }
     }
 
@@ -144,10 +154,40 @@ public class TabbedHostCoordinator<TTabItem>(
             return;
         }
 
+        var mode = TabNavigationResolver.ResolveMode(viewInstance.GetType(), viewModel.GetType());
+        var singleInstance = TabNavigationResolver.ResolveSingleInstance(viewInstance.GetType(), viewModel.GetType());
+
+        if (mode == TabNavigationMode.NewTab && singleInstance)
+        {
+            var existingSession = sessions.FirstOrDefault(s =>
+                s.History.Any(e => e.ViewModel.GetType() == viewModel.GetType()));
+            if (existingSession != null)
+            {
+                adapter.SetSelectedTabItem(existingSession.TabItem);
+                adapter.ShowTabs();
+                if (viewModel is IRoutableViewModel duplicate && router?.NavigationStack.Contains(duplicate) == true)
+                {
+                    if (!handlingCollectionChanged)
+                    {
+                        router.NavigationStack.Remove(duplicate);
+                    }
+                    else if (SynchronizationContext.Current is { } syncContext)
+                    {
+                        var capturedRouter = router;
+                        syncContext.Post(_ =>
+                        {
+                            if (capturedRouter.NavigationStack.Contains(duplicate))
+                                capturedRouter.NavigationStack.Remove(duplicate);
+                        }, null);
+                    }
+                }
+                return;
+            }
+        }
+
         viewInstance.ViewModel = viewModel;
         viewModel.ViewCreated();
 
-        var mode = TabNavigationResolver.ResolveMode(viewInstance.GetType(), viewModel.GetType());
         var canClose = adapter.CanCloseTabs && TabNavigationResolver.ResolveCanClose(viewInstance.GetType(), viewModel.GetType(), defaultCanClose: true);
 
         var entry = new TabHistoryEntry
@@ -197,6 +237,7 @@ public class TabbedHostCoordinator<TTabItem>(
         var entry = session.History.FirstOrDefault(e => ReferenceEquals(e.ViewModel, viewModel));
         if (entry != null)
         {
+            entry.ViewModel.ViewDestroy();
             entry.Dispose();
             session.History.Remove(entry);
         }
@@ -276,6 +317,7 @@ public class TabbedHostCoordinator<TTabItem>(
     {
         foreach (var entry in sessions.SelectMany(session => session.History))
         {
+            entry.ViewModel.ViewDestroy();
             entry.Dispose();
         }
         sessions.Clear();

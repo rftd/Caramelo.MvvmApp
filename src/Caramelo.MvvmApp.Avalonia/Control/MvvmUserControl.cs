@@ -7,12 +7,6 @@ namespace Caramelo.MvvmApp.Avalonia;
 public abstract class MvvmUserControl<TViewModel> : UserControl, IViewFor<TViewModel> 
     where TViewModel : ReactiveObject, IMvvmViewModel
 {
-    #region Fields
-
-    private bool unloaded;
-
-    #endregion Fields
-
     #region Constructors
 
     protected MvvmUserControl()
@@ -25,12 +19,8 @@ public abstract class MvvmUserControl<TViewModel> : UserControl, IViewFor<TViewM
 
         Unloaded += (_, _) =>
         {
-            if (unloaded) return;
-
             ViewModel?.ViewDisappearing();
             ViewModel?.ViewDisappeared();
-            ViewModel?.ViewDestroy();
-            unloaded = true;
         };
     }
 
@@ -41,7 +31,7 @@ public abstract class MvvmUserControl<TViewModel> : UserControl, IViewFor<TViewM
     /// <inheritdoc />
     public TViewModel? ViewModel
     {
-        get => (TViewModel?)DataContext;
+        get => DataContext as TViewModel;
         set => DataContext = value;
     }
 

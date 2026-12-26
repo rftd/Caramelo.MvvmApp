@@ -328,6 +328,48 @@ public sealed class TabbedHostCoordinatorTests
         Assert.False(adapter.ShowingTabs);
     }
 
+    [Fact]
+    public void SingleInstanceNewTab_WhenAlreadyOpen_FocusesExistingTabWithoutDuplicating()
+    {
+        var adapter = new MockTabbedHostAdapter();
+        using var coordinator = CreateCoordinator(adapter);
+        var router = new RoutingState();
+        coordinator.AttachRouter(router);
+
+        var first = new SingleInstanceTabViewModel("Catálogo");
+        var other = new StubNewTabViewModel("Outra Aba");
+        var duplicate = new SingleInstanceTabViewModel("Catálogo");
+
+        router.NavigationStack.Add(first);
+        router.NavigationStack.Add(other);
+        Assert.Same(adapter.Tabs[1], adapter.SelectedTab);
+
+        router.NavigationStack.Add(duplicate);
+
+        Assert.Equal(2, adapter.Tabs.Count);
+        Assert.Same(adapter.Tabs[0], adapter.SelectedTab);
+        Assert.Equal(2, coordinator.Sessions.Count);
+    }
+
+    [Fact]
+    public void RemoveTab_AndReset_InvokeViewDestroy()
+    {
+        var adapter = new MockTabbedHostAdapter();
+        using var coordinator = CreateCoordinator(adapter);
+
+        var vm1 = new StubViewModel("Tab 1");
+        var vm2 = new StubNewTabViewModel("Tab 2");
+        coordinator.AddTab(vm1);
+        coordinator.AddTab(vm2);
+
+        coordinator.RemoveTab(vm2);
+        Assert.Equal(1, vm2.DestroyCount);
+        Assert.Equal(0, vm1.DestroyCount);
+
+        coordinator.Reset();
+        Assert.Equal(1, vm1.DestroyCount);
+    }
+
     private static TabbedHostCoordinator<MockTabItem> CreateCoordinator(MockTabbedHostAdapter adapter)
     {
         return new TabbedHostCoordinator<MockTabItem>(
@@ -524,12 +566,14 @@ public class StubViewModel : ReactiveObject, IMvvmViewModel, IRoutableViewModel
     public string? UrlPathSegment => Title;
     public IScreen HostScreen { get; set; } = null!;
 
+    public int DestroyCount { get; private set; }
+
     public void ViewCreated() { }
     public void ViewAppearing() { }
     public void ViewAppeared() { }
     public void ViewDisappearing() { }
     public void ViewDisappeared() { }
-    public void ViewDestroy(bool viewFinishing = true) { }
+    public void ViewDestroy(bool viewFinishing = true) => DestroyCount++;
 }
 
 [NewTab]
@@ -537,6 +581,9 @@ public class StubNewTabViewModel : StubViewModel
 {
     public StubNewTabViewModel(string title) : base(title) { }
 }
+
+[NewTab(canClose: true, singleInstance: true)]
+public class SingleInstanceTabViewModel(string title) : StubViewModel(title);
 
 public class StubViewFor : IViewFor
 {

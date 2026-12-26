@@ -1,7 +1,7 @@
 ﻿using System;
 using Avalonia;
 
-namespace Caramelo.MvvmApp.Avalonia.Commom;
+namespace Caramelo.MvvmApp.Avalonia.Common;
 
 internal class AvaloniaConfiguration : IAvaloniaConfiguration
 {

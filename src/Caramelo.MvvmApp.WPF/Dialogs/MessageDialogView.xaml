@@ -17,7 +17,7 @@
         <TextBlock Grid.Row="0" Text="{Binding Message}" TextWrapping="Wrap"/>
         
         <StackPanel Grid.Row="1" Margin="0, 15, 0, 0" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Content="Confirmar" Command="{Binding OkCommand}" Width="75" Height="23" />
+            <Button Content="Confirmar" Command="{Binding OkCommand}" IsDefault="True" IsCancel="True" MinWidth="84" MinHeight="26" />
         </StackPanel>
     </Grid>
 </wpf:MvvmUserControl>

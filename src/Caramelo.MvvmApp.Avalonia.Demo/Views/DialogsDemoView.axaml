@@ -19,7 +19,7 @@
             <WrapPanel Orientation="Horizontal">
                 <Button Classes="theme-solid accent" Content="Informação (InfoAsync)" Command="{Binding ShowInfoCommand}" Margin="0,0,12,12" />
                 <Button Classes="theme-soft warning" Content="Aviso (WarnAsync)" Command="{Binding ShowWarningCommand}" Margin="0,0,12,12" />
-                <Button Classes="theme-soft danger" Content="Erro (ErroAsync)" Command="{Binding ShowErrorCommand}" Margin="0,0,12,12" />
+                <Button Classes="theme-soft danger" Content="Erro (ErrorAsync)" Command="{Binding ShowErrorCommand}" Margin="0,0,12,12" />
                 <Button Classes="theme-soft success" Content="Confirmação (ConfirmAsync)" Command="{Binding ShowConfirmCommand}" Margin="0,0,12,12" />
                 <Button Classes="theme-outline" Content="Entrada de Texto (InputAsync)" Command="{Binding ShowInputCommand}" Margin="0,0,12,12" />
             </WrapPanel>

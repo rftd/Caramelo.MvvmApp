@@ -1,17 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFrameworks>net8.0-windows;net9.0-windows;net10.0-windows</TargetFrameworks>
+        <TargetFrameworks>net8.0-windows;net9.0-windows;net10.0-windows;net11.0-windows</TargetFrameworks>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <UseWpf>True</UseWpf>
         <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <NoWarn>$(NoWarn);CS1591;NU1701</NoWarn>
         <AssemblyVersion>1.0.0</AssemblyVersion>
         <FileVersion>1.0.0</FileVersion>
         <Authors>RFTD</Authors>
         <LangVersion>default</LangVersion>
         <Version>1.0.0</Version>
         <Title>Caramelo.MvvmApp.WPF</Title>
+        <Description>Implementação WPF do micro-framework Caramelo.MvvmApp com MvvmWindow, TabbedRoutedViewHost e IDialogService.</Description>
+        <PackageTags>mvvm;reactiveui;wpf;desktop;navigation;dialogs</PackageTags>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageProjectUrl>https://github.com/rftd/Caramelo.MvvmApp</PackageProjectUrl>
         <RepositoryUrl>https://github.com/rftd/Caramelo.MvvmApp</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
@@ -21,7 +26,6 @@
         <PackageLicenseFile>LICENSE</PackageLicenseFile>
         <EmbedUntrackedSources>true</EmbedUntrackedSources>
         <EnableWindowsTargeting>true</EnableWindowsTargeting>
-        <NoWarn>NU1701</NoWarn>
     </PropertyGroup>
 
     <PropertyGroup Condition="'$(CI)' == 'true'">
@@ -40,12 +44,6 @@
     </ItemGroup>
 
     <ItemGroup>
-      <Page Update="Dialogs\UI\ConfirmDialogView.xaml">
-        <Generator>MSBuild:Compile</Generator>
-      </Page>
-      <Page Update="Dialogs\UI\MessageDialogView.xaml">
-        <Generator>MSBuild:Compile</Generator>
-      </Page>
       <Page Update="Dialogs\ConfirmDialogView.xaml">
         <Generator>MSBuild:Compile</Generator>
         <XamlRuntime>Wpf</XamlRuntime>
@@ -65,6 +63,7 @@
 
     <ItemGroup>
         <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
+        <None Include="..\..\README.md" Pack="true" PackagePath="\" />
     </ItemGroup>
 
     <ItemGroup>

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
@@ -6,7 +7,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Data;
-using Caramelo.MvvmApp.Avalonia.Commom;
+using Caramelo.MvvmApp.Avalonia.Common;
 using Caramelo.MvvmApp.Dialogs;
 using Caramelo.MvvmApp.Services;
 using Caramelo.MvvmApp.ViewModel;
@@ -34,8 +35,9 @@ public sealed class DialogsService : IDialogService
     #region Properties
 
     private static IClassicDesktopStyleApplicationLifetime DesktopApp =>
-        (IClassicDesktopStyleApplicationLifetime)Application.Current?.ApplicationLifetime! ??
-        throw new InvalidOperationException();
+        Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
+            ? desktop
+            : throw new InvalidOperationException("ApplicationLifetime não é IClassicDesktopStyleApplicationLifetime.");
 
     #endregion Properties
 
@@ -43,38 +45,38 @@ public sealed class DialogsService : IDialogService
 
     public Task ShowAsync(string title, string message)
     {
-        return ShowAsync<MessageDialogViewModel, Unit, DialogMensageOptions>(new DialogMensageOptions
-            { Titulo = title, Mensagem = message });
+        return ShowAsync<MessageDialogViewModel, Unit, DialogMessageOptions>(new DialogMessageOptions
+            { Title = title, Message = message });
     }
 
     public Task InfoAsync(string message)
     {
-        return ShowAsync<MessageDialogViewModel, Unit, DialogMensageOptions>(new DialogMensageOptions
-            { Titulo = "Informação", Mensagem = message });
+        return ShowAsync<MessageDialogViewModel, Unit, DialogMessageOptions>(new DialogMessageOptions
+            { Title = "Informação", Message = message });
     }
 
     public Task WarnAsync(string message)
     {
-        return ShowAsync<MessageDialogViewModel, Unit, DialogMensageOptions>(new DialogMensageOptions
-            { Titulo = "Aviso", Mensagem = message });
+        return ShowAsync<MessageDialogViewModel, Unit, DialogMessageOptions>(new DialogMessageOptions
+            { Title = "Aviso", Message = message });
     }
 
-    public Task ErroAsync(string message)
+    public Task ErrorAsync(string message)
     {
-        return ShowAsync<MessageDialogViewModel, Unit, DialogMensageOptions>(new DialogMensageOptions
-            { Titulo = "Erro", Mensagem = message });
+        return ShowAsync<MessageDialogViewModel, Unit, DialogMessageOptions>(new DialogMessageOptions
+            { Title = "Erro", Message = message });
     }
 
     public Task<string> InputAsync(string title, string message)
     {
-        return ShowAsync<InputDialogViewModel, string, DialogMensageOptions>(new DialogMensageOptions
-            { Titulo = title, Mensagem = message });
+        return ShowAsync<InputDialogViewModel, string, DialogMessageOptions>(new DialogMessageOptions
+            { Title = title, Message = message });
     }
 
     public Task<bool> ConfirmAsync(string title, string message)
     {
-        return ShowAsync<ConfirmDialogViewModel, bool, DialogMensageOptions>(new DialogMensageOptions
-            { Titulo = title, Mensagem = message });
+        return ShowAsync<ConfirmDialogViewModel, bool, DialogMessageOptions>(new DialogMessageOptions
+            { Title = title, Message = message });
     }
 
     public Task<TResult>  ShowAsync<TViewModel, TResult>(DialogOptions options)
@@ -114,30 +116,42 @@ public sealed class DialogsService : IDialogService
 
         var window = viewFor switch
         {
-            UserControl mvvmUserControl => dialogWindowResolver.CreateWindow(mvvmUserControl),
+            UserControl mvvmUserControl => dialogWindowResolver.CreateWindow(mvvmUserControl, parameter),
             Window view => view,
             _ => throw new ApplicationException("View Não Suportada.")
         };
 
+        model.ViewCreated();
         model.Initialize(parameter);
-        model.WhenAnyValueUnsafe(x => x.CanClose)
+        using var closeSubscription = model.WhenAnyValueUnsafe(x => x.CanClose)
             .Where(canClose => canClose)
             .Subscribe(_ => window.Close());
 
-        ConfigureWindow<TViewModel, TParameter, TResult>(window, model);
-        await window.ShowDialog(DesktopApp.MainWindow!);
+        var owner = DesktopApp.Windows.LastOrDefault(w => w.IsActive)
+                    ?? DesktopApp.MainWindow
+                    ?? throw new InvalidOperationException("Nenhuma janela ativa encontrada para exibir o diálogo.");
 
+        ConfigureWindow<TViewModel, TParameter, TResult>(window, model, parameter, owner);
         try
         {
+            await window.ShowDialog(owner);
             return model.DialogResult;
         }
         catch (Exception)
         {
             return default!;
         }
+        finally
+        {
+            model.ViewDestroy();
+        }
     }
 
-    private static void ConfigureWindow<TViewModel, TParameter, TResult>(Window window, TViewModel viewModel)
+    private static void ConfigureWindow<TViewModel, TParameter, TResult>(
+        Window window,
+        TViewModel viewModel,
+        TParameter parameter,
+        Window owner)
         where TViewModel : MvvmDialogViewModel<TParameter, TResult>
         where TParameter : DialogOptions
         where TResult : notnull
@@ -145,9 +159,13 @@ public sealed class DialogsService : IDialogService
         try
         {
             window.Bind(Window.TitleProperty, new Binding("Title") { Source = viewModel });
-            window.Closing += (_, args) => args.Cancel = !viewModel.CanClose;
+            window.Closing += (_, args) =>
+            {
+                if (!parameter.AllowCancelOnClose && !viewModel.CanClose)
+                    args.Cancel = true;
+            };
 
-            window.Icon = DesktopApp.MainWindow?.Icon;
+            window.Icon ??= owner.Icon ?? DesktopApp.MainWindow?.Icon;
             window.WindowStartupLocation = WindowStartupLocation.CenterOwner;
         }
         catch (Exception)

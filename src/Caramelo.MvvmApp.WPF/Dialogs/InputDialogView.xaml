@@ -20,8 +20,8 @@
         <TextBox Grid.Row="1" Margin="0, 15, 0, 0" Text="{Binding Input}" />
         
         <StackPanel Grid.Row="2" Margin="0, 15, 0, 0" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Content="Cancelar" Command="{Binding CancelCommand}" Width="75" Height="23" />
-            <Button Content="Confirmar" Margin="5, 0" Command="{Binding ConfirmCommand}" Width="75" Height="23" />
+            <Button Content="Cancelar" Command="{Binding CancelCommand}" IsCancel="True" MinWidth="84" MinHeight="26" />
+            <Button Content="Confirmar" Margin="8, 0, 0, 0" Command="{Binding ConfirmCommand}" IsDefault="True" MinWidth="84" MinHeight="26" />
         </StackPanel>
     </Grid>
 </wpf:MvvmUserControl>

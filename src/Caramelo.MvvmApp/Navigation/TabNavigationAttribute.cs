@@ -17,6 +17,18 @@ public class TabNavigationAttribute : Attribute
         }
     } = true;
 
+    public bool HasExplicitSingleInstance { get; private set; }
+
+    public bool SingleInstance
+    {
+        get;
+        set
+        {
+            field = value;
+            HasExplicitSingleInstance = true;
+        }
+    }
+
     public TabNavigationAttribute(TabNavigationMode mode = TabNavigationMode.CurrentTab)
     {
         Mode = mode;
@@ -34,6 +46,10 @@ public sealed class NewTabAttribute : TabNavigationAttribute
 {
     public NewTabAttribute() : base(TabNavigationMode.NewTab) { }
     public NewTabAttribute(bool canClose) : base(TabNavigationMode.NewTab, canClose) { }
+    public NewTabAttribute(bool canClose, bool singleInstance) : base(TabNavigationMode.NewTab, canClose)
+    {
+        SingleInstance = singleInstance;
+    }
 }
 
 [AttributeUsage(AttributeTargets.Class)]

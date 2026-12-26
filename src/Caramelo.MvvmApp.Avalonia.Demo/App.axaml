@@ -2,11 +2,20 @@
               xmlns="https://github.com/avaloniaui"
               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
               xmlns:actipro="http://schemas.actiprosoftware.com/avaloniaui"
+              xmlns:generation="using:ActiproSoftware.UI.Avalonia.Themes.Generation"
               xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
               xmlns:demo="clr-namespace:Caramelo.MvvmApp.Avalonia.Demo">
     <demo:DemoApp.Styles>
-        <FluentTheme />
-        <actipro:ModernTheme />
+        <actipro:ModernTheme>
+            <actipro:ModernTheme.Definition>
+                <generation:ThemeDefinition
+                    EditAppearanceKind="Outline"
+                    ButtonAppearanceKind="Soft"
+                    CheckBoxAppearanceKind="Solid"
+                    TabAppearanceKind="Subtle"
+                    UseAccentedSwitches="True" />
+            </actipro:ModernTheme.Definition>
+        </actipro:ModernTheme>
         <avalonia:MaterialIconStyles />
     </demo:DemoApp.Styles>
 </demo:DemoApp>

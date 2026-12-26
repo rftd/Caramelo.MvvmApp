@@ -40,5 +40,11 @@ public interface INavigationService
 
     Task GoToAsync<TModel>() where TModel : MvvmViewModel;
 
+    Task GoToAndResetAsync<TModel>() where TModel : MvvmViewModel;
+
+    Task GoToAndResetAsync<TModel, TParameter>(TParameter parameter)
+        where TModel : MvvmViewModel<TParameter>
+        where TParameter : notnull;
+
     #endregion Methods
 }

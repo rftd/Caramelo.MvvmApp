@@ -6,6 +6,7 @@ using System.Windows.Data;
 using Caramelo.MvvmApp.Dialogs;
 using Caramelo.MvvmApp.Services;
 using Caramelo.MvvmApp.ViewModel;
+using Caramelo.MvvmApp.WPF.Common;
 using Caramelo.MvvmApp.WPF.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI.Reactive;
@@ -33,38 +34,38 @@ public sealed class DialogsService : IDialogService
 
     public Task ShowAsync(string title, string message)
     {
-        return ShowAsync<MessageDialogViewModel, Unit, DialogMensageOptions>(new DialogMensageOptions
-            { Titulo = title, Mensagem = message });
+        return ShowAsync<MessageDialogViewModel, Unit, DialogMessageOptions>(new DialogMessageOptions
+            { Title = title, Message = message });
     }
 
     public Task InfoAsync(string message)
     {
-        return ShowAsync<MessageDialogViewModel, Unit, DialogMensageOptions>(new DialogMensageOptions
-            { Titulo = "Informação", Mensagem = message });
+        return ShowAsync<MessageDialogViewModel, Unit, DialogMessageOptions>(new DialogMessageOptions
+            { Title = "Informação", Message = message });
     }
 
     public Task WarnAsync(string message)
     {
-        return ShowAsync<MessageDialogViewModel, Unit, DialogMensageOptions>(new DialogMensageOptions
-            { Titulo = "Aviso", Mensagem = message });
+        return ShowAsync<MessageDialogViewModel, Unit, DialogMessageOptions>(new DialogMessageOptions
+            { Title = "Aviso", Message = message });
     }
 
-    public Task ErroAsync(string message)
+    public Task ErrorAsync(string message)
     {
-        return ShowAsync<MessageDialogViewModel, Unit, DialogMensageOptions>(new DialogMensageOptions
-            { Titulo = "Erro", Mensagem = message });
+        return ShowAsync<MessageDialogViewModel, Unit, DialogMessageOptions>(new DialogMessageOptions
+            { Title = "Erro", Message = message });
     }
 
     public Task<string> InputAsync(string title, string message)
     {
-        return ShowAsync<InputDialogViewModel, string, DialogMensageOptions>(new DialogMensageOptions
-            { Titulo = title, Mensagem = message });
+        return ShowAsync<InputDialogViewModel, string, DialogMessageOptions>(new DialogMessageOptions
+            { Title = title, Message = message });
     }
 
     public Task<bool> ConfirmAsync(string title, string message)
     {
-        return ShowAsync<ConfirmDialogViewModel, bool, DialogMensageOptions>(new DialogMensageOptions
-            { Titulo = title, Mensagem = message });
+        return ShowAsync<ConfirmDialogViewModel, bool, DialogMessageOptions>(new DialogMessageOptions
+            { Title = title, Message = message });
     }
 
     public Task<TResult> ShowAsync<TViewModel, TResult>(DialogOptions options)
@@ -95,6 +96,7 @@ public sealed class DialogsService : IDialogService
         where TParameter : DialogOptions
         where TResult : notnull
     {
+        var dialogWindowResolver = service.GetRequiredService<IDialogWindowResolver>();
         var model = service.GetRequiredService<TViewModel>();
         var viewLocator = service.GetRequiredService<IViewLocator>();
         var viewFor = viewLocator.ResolveView(model);
@@ -103,43 +105,31 @@ public sealed class DialogsService : IDialogService
         viewFor.ViewModel = model;
         var window = viewFor switch
         {
-            UserControl mvvmUserControl => CreateWindow(mvvmUserControl),
+            UserControl mvvmUserControl => dialogWindowResolver.CreateWindow(mvvmUserControl, parameter),
             Window view => view,
             _ => throw new ApplicationException("View Não Suportada.")
         };
 
+        model.ViewCreated();
         model.Initialize(parameter);
-        model.WhenAnyValueUnsafe(x => x.CanClose)
+        using var closeSubscription = model.WhenAnyValueUnsafe(x => x.CanClose)
             .Where(canClose => canClose)
             .Subscribe(_ => window.Close());
 
         ConfigureWindow<TViewModel, TParameter, TResult>(window, model, parameter);
-        window.ShowDialog();
-
         try
         {
+            window.ShowDialog();
             return Task.FromResult(model.DialogResult);
         }
         catch (Exception)
         {
             return Task.FromResult<TResult>(default!);
         }
-    }
-
-    private static Window CreateWindow(UIElement dialog)
-    {
-        var window = new Window
+        finally
         {
-            Content = new DockPanel
-            {
-                LastChildFill = true,
-                Children = { dialog }
-            },
-            SizeToContent = SizeToContent.WidthAndHeight,
-            ResizeMode = ResizeMode.NoResize
-        };
-
-        return window;
+            model.ViewDestroy();
+        }
     }
 
     private static void ConfigureWindow<TViewModel, TParameter, TResult>(Window window, TViewModel viewModel,
@@ -150,11 +140,17 @@ public sealed class DialogsService : IDialogService
     {
         try
         {
-            window.Owner = Application.Current.MainWindow;
-            window.Icon = Application.Current.MainWindow?.Icon;
+            var owner = Application.Current.Windows.OfType<Window>().LastOrDefault(w => w.IsActive)
+                        ?? Application.Current.MainWindow;
+            window.Owner = owner;
+            window.Icon ??= owner?.Icon ?? Application.Current.MainWindow?.Icon;
             window.WindowStartupLocation = WindowStartupLocation.CenterOwner;
             window.SetBinding(Window.TitleProperty, new Binding("Title") { Source = viewModel });
-            window.Closing += (_, args) => args.Cancel = !viewModel.CanClose;
+            window.Closing += (_, args) =>
+            {
+                if (!parameter.AllowCancelOnClose && !viewModel.CanClose)
+                    args.Cancel = true;
+            };
             window.SourceInitialized += (_, _) =>
             {
                 if (!parameter.CanMinimize)

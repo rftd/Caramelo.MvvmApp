@@ -4,7 +4,7 @@ using ReactiveUI.Reactive;
 
 namespace Caramelo.MvvmApp.ViewModel;
 
-public sealed class InputDialogViewModel : MvvmDialogViewModel<DialogMensageOptions, string>
+public sealed class InputDialogViewModel : MvvmDialogViewModel<DialogMessageOptions, string>
 {
     #region Fields
 
@@ -45,10 +45,10 @@ public sealed class InputDialogViewModel : MvvmDialogViewModel<DialogMensageOpti
 
     #region Methods
 
-    public override void Initialize(DialogMensageOptions parameter)
+    public override void Initialize(DialogMessageOptions parameter)
     {
-        Title = parameter.Titulo;
-        Message = parameter.Mensagem;
+        Title = parameter.Title;
+        Message = parameter.Message;
     }
 
     private void OnConfirmButtonPressed() => SetResult(Input);

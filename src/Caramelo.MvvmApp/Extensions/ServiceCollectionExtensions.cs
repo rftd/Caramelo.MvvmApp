@@ -1,6 +1,4 @@
-﻿using System.Data;
-using System.Data.Common;
-using System.Reflection;
+﻿using System.Reflection;
 using Caramelo.MvvmApp.ViewModel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -14,7 +12,10 @@ public static class ServiceCollectionExtensions
         params Assembly[] extraAssemblies)
     {
         var assemblies = extraAssemblies.Concat([Assembly.GetEntryAssembly()])
-            .Where(x => x is not null).Cast<Assembly>().ToArray();
+            .Where(x => x is not null)
+            .Cast<Assembly>()
+            .Distinct()
+            .ToArray();
         var viewModel = typeof(IMvvmViewModel);
         var routerModel = typeof(RoutableViewModel);
         var viewModels = assemblies.SelectMany(x => x.DefinedTypes)
@@ -26,10 +27,12 @@ public static class ServiceCollectionExtensions
         foreach (var model in viewModels)
         {
             var viewType = typeof(IViewFor<>).MakeGenericType(model);
-            var view = assemblies.SelectMany(x => x.DefinedTypes).SingleOrDefault(x => viewType.IsAssignableFrom(x));
+            var view = assemblies.SelectMany(x => x.DefinedTypes)
+                .FirstOrDefault(x => viewType.IsAssignableFrom(x) && x is { IsAbstract: false, IsInterface: false });
             if (view == null) continue;
 
-            services.AddTransient(model).AddTransient(viewType, view);
+            services.TryAddTransient(model);
+            services.TryAddTransient(viewType, view);
         }
 
         return services;
@@ -81,14 +84,5 @@ public static class ServiceCollectionExtensions
         services.TryAddScoped<IViewFor<TViewModel>, TView>();
         services.TryAddScoped<TViewModel>();
         return services;
-    }
-
-    public static IServiceCollection AddDbConnection<TConnection>(this IServiceCollection service,
-        string connectionString) where TConnection : DbConnection, IDbConnection
-    {
-        service.TryAddTransient<TConnection>(_ =>
-            (TConnection)(Activator.CreateInstance(typeof(TConnection), connectionString)
-                          ?? throw new NotSupportedException()));
-        return service;
     }
 }

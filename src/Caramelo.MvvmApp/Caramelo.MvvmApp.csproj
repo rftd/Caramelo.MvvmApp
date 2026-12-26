@@ -3,13 +3,18 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <NoWarn>$(NoWarn);CS1591</NoWarn>
         <Authors>RFTD</Authors>
         <AssemblyVersion>1.0.0</AssemblyVersion>
         <FileVersion>1.0.0</FileVersion>
         <LangVersion>Default</LangVersion>
-        <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+        <TargetFrameworks>net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
         <Version>1.0.0</Version>
         <Title>Caramelo.MvvmApp</Title>
+        <Description>Micro-framework MVVM moderno para aplicações desktop em .NET (Avalonia UI e WPF) baseado em ReactiveUI e Microsoft.Extensions.</Description>
+        <PackageTags>mvvm;reactiveui;avalonia;wpf;desktop;navigation;dialogs</PackageTags>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageProjectUrl>https://github.com/rftd/Caramelo.MvvmApp</PackageProjectUrl>
         <RepositoryUrl>https://github.com/rftd/Caramelo.MvvmApp</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
@@ -25,6 +30,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="$(AssemblyName).Avalonia" />
         <InternalsVisibleTo Include="$(AssemblyName).WPF" />
         <InternalsVisibleTo Include="Caramelo.MvvmApp.Tests" />
     </ItemGroup>
@@ -35,14 +41,6 @@
           <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
         <PackageReference Include="ReactiveUI.Reactive" Version="26.0.1" />
-        <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.14" />
-        <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.14" />
-        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
-        <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.14" />
-        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.14" />
-        <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.14" />
-        <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.14" />
-        <PackageReference Include="Microsoft.Extensions.Logging.EventLog" Version="10.0.14" />
         <PackageReference Include="ReactiveUI.SourceGenerators" Version="4.2.0">
           <PrivateAssets>all</PrivateAssets>
         </PackageReference>
@@ -50,8 +48,31 @@
         <PackageReference Include="Splat.Microsoft.Extensions.Logging" Version="21.0.0" />
     </ItemGroup>
 
+    <ItemGroup Condition="'$(TargetFramework)' == 'net8.0' Or '$(TargetFramework)' == 'net9.0'">
+        <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Extensions.Logging.EventLog" Version="10.0.16" />
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(TargetFramework)' == 'net10.0' Or '$(TargetFramework)' == 'net11.0'">
+        <PackageReference Include="Microsoft.Extensions.Configuration" Version="11.0.1" />
+        <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="11.0.1" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+        <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="11.0.1" />
+        <PackageReference Include="Microsoft.Extensions.Logging.EventLog" Version="11.0.1" />
+    </ItemGroup>
+
     <ItemGroup>
         <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
+        <None Include="..\..\README.md" Pack="true" PackagePath="\" />
     </ItemGroup>
 
 </Project>

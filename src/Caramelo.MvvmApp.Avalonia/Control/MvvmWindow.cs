@@ -10,6 +10,8 @@ public class MvvmWindow<TViewModel> : Window, IViewFor<TViewModel>
     #region Fields
 
     private bool unloaded;
+    private bool allowClose;
+    private bool closingInProgress;
 
     #endregion Fields
 
@@ -21,6 +23,35 @@ public class MvvmWindow<TViewModel> : Window, IViewFor<TViewModel>
         {
             ViewModel?.ViewAppearing();
             ViewModel?.ViewAppeared();
+        };
+
+        Closing += async (_, e) =>
+        {
+            if (allowClose || e.IsProgrammatic
+                || e.CloseReason is WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown
+                || ViewModel is not AppViewModel appViewModel)
+                return;
+
+            if (closingInProgress)
+            {
+                e.Cancel = true;
+                return;
+            }
+
+            e.Cancel = true;
+            closingInProgress = true;
+            try
+            {
+                if (await appViewModel.CanCloseAsync())
+                {
+                    allowClose = true;
+                    Close();
+                }
+            }
+            finally
+            {
+                closingInProgress = false;
+            }
         };
 
         Unloaded += (_, _) =>
@@ -41,7 +72,7 @@ public class MvvmWindow<TViewModel> : Window, IViewFor<TViewModel>
     /// <inheritdoc />
     public TViewModel? ViewModel
     {
-        get => (TViewModel) DataContext!;
+        get => DataContext as TViewModel;
         set => DataContext = value;
     }
 

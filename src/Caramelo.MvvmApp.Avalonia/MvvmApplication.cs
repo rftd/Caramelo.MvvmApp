@@ -40,7 +40,9 @@ public abstract class MvvmApplication<TViewModel> : Application
     #region Properties
 
     public IClassicDesktopStyleApplicationLifetime DesktopApp =>
-        (IClassicDesktopStyleApplicationLifetime) ApplicationLifetime! ?? throw new InvalidOperationException();
+        ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
+            ? desktop
+            : throw new InvalidOperationException("ApplicationLifetime não é IClassicDesktopStyleApplicationLifetime.");
     
     public TViewModel? ViewModel
     {
@@ -50,6 +52,12 @@ public abstract class MvvmApplication<TViewModel> : Application
 
     #endregion Properties
     
+    #region Protected Properties
+
+    protected virtual bool EnableSingleInstance => true;
+
+    #endregion Protected Properties
+
     #region Protected Methods
     
     protected virtual void OnStarted(IEnumerable<string> args, bool isFirstInstance)
@@ -85,18 +93,34 @@ public abstract class MvvmApplication<TViewModel> : Application
             Dispose(true);
         };
         
-        var mutex = new Mutex(true, Assembly.GetExecutingAssembly().FullName, out var isFirstInstance);
+        var isFirstInstance = true;
+        if (EnableSingleInstance)
+        {
+            var mutexName = Assembly.GetEntryAssembly()?.GetName().Name
+                            ?? GetType().Assembly.GetName().Name
+                            ?? "Caramelo.MvvmApp";
+            var mutex = new Mutex(true, mutexName, out isFirstInstance);
+            if (isFirstInstance)
+                singleInstanceMutex = mutex;
+            else
+                mutex.Dispose();
+        }
 
-        // If this is the first instance of the application, the mutex is set and stored, so that it can be disposed of when this instance closes
-        if (isFirstInstance) singleInstanceMutex = mutex;
-        
+        if (!isFirstInstance)
+        {
+            OnStarted(DesktopApp.Args ?? [], isFirstInstance: false);
+            return;
+        }
+
         ViewModel = MvvmApp.Current.Services.GetRequiredService<TViewModel>();
-        
+
         var viewLocator = MvvmApp.Current.Services.GetRequiredService<IViewLocator>();
         var mainView = viewLocator.ResolveViewUnsafe(ViewModel, contract: null);
 
-        if(mainView == null) throw new ApplicationException("View principal não encontrada.");
-        
+        if (mainView == null) throw new ApplicationException("View principal não encontrada.");
+
+        ViewModel.ViewCreated();
+
         // Calls the on started method where the user is able to call his own code to set up the application
         OnStarted(DesktopApp.Args ?? [], isFirstInstance);
         

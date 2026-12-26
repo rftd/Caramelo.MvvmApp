@@ -24,7 +24,7 @@ public abstract partial class MvvmDialogViewModel<TParameter, TResult> : Reactiv
     protected MvvmDialogViewModel(IServiceProvider service)
     {
         Service = service;
-        Log = Service.GetRequiredService<ILogger<MvvmDialogViewModel<TParameter, TResult>>>();
+        Log = Service.GetRequiredService<ILoggerFactory>().CreateLogger(GetType());
         IsBusy = false;
         DialogResult = default!;
     }
@@ -45,7 +45,13 @@ public abstract partial class MvvmDialogViewModel<TParameter, TResult> : Reactiv
 
     protected void SetResult(TResult result)
     {
-        dialogResult = result;
+        DialogResult = result;
+        CanClose = true;
+    }
+
+    protected void Cancel(TResult result = default!)
+    {
+        DialogResult = result;
         CanClose = true;
     }
     

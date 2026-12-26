@@ -8,10 +8,10 @@
 
     <StackPanel Orientation="Horizontal">
         <Image Source="/Assets/avalonia-logo.ico"
-               Margin="12,0,0,0"
+               Margin="15,0,0,0"
                x:Name="ViewImage"
-               Width="22"
-               Height="22"
+               Width="24"
+               Height="24"
                VerticalAlignment="Center"
                IsHitTestVisible="False">
             <Image.Effect>
@@ -22,9 +22,9 @@
             </Image.Effect>
         </Image>
 
-        <StackPanel Margin="10,6,0,6" VerticalAlignment="Center" IsHitTestVisible="False">
-            <TextBlock Text="Caramelo.MvvmApp" FontSize="11" TextTrimming="CharacterEllipsis" Opacity="0.80" />
-            <TextBlock Margin="0,-2,0,0" x:Name="CaptionHeader" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+        <StackPanel Margin="10,7,0,7" VerticalAlignment="Center" IsHitTestVisible="False">
+            <TextBlock x:Name="CaptionSubtitle" Text="Caramelo.MvvmApp" FontSize="12" TextTrimming="CharacterEllipsis" Opacity="0.85" />
+            <TextBlock Margin="0,-2,0,0" x:Name="CaptionHeader" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
         </StackPanel>
     </StackPanel>
 </UserControl>

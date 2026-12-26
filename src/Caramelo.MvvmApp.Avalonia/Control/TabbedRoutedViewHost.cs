@@ -4,8 +4,14 @@ using System.Reactive.Disposables;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Shapes;
+using Avalonia.Controls.Templates;
+using Avalonia.Data;
 using Avalonia.Input;
+using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Caramelo.MvvmApp.Navigation;
 using Caramelo.MvvmApp.ViewModel;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,15 +27,17 @@ public class TabbedRoutedViewHost : ContentControl, IActivatableView, ITabbedHos
     private sealed class TabHeaderModel
     {
         public required TextBlock TitleBlock { get; init; }
-        
+
         public required Button CloseButton { get; init; }
-        
-        public required DockPanel Root { get; init; }
+
+        public required Grid Root { get; init; }
     }
 
     #endregion Nested Types
 
     #region Fields
+
+    private static readonly Geometry CloseIconGeometry = Geometry.Parse("M 0,0 L 8,8 M 8,0 L 0,8");
 
     public static readonly StyledProperty<RoutingState?> RouterProperty =
         AvaloniaProperty.Register<TabbedRoutedViewHost, RoutingState?>(nameof(Router));
@@ -39,6 +47,12 @@ public class TabbedRoutedViewHost : ContentControl, IActivatableView, ITabbedHos
 
     public static readonly StyledProperty<bool> CanCloseTabsProperty =
         AvaloniaProperty.Register<TabbedRoutedViewHost, bool>(nameof(CanCloseTabs), defaultValue: true);
+
+    public static readonly StyledProperty<Dock> TabStripPlacementProperty =
+        AvaloniaProperty.Register<TabbedRoutedViewHost, Dock>(nameof(TabStripPlacement), defaultValue: Dock.Top);
+
+    public static readonly StyledProperty<double> TabHeaderMaxWidthProperty =
+        AvaloniaProperty.Register<TabbedRoutedViewHost, double>(nameof(TabHeaderMaxWidth), defaultValue: 220d);
 
     private readonly TabbedHostCoordinator<TabItem> coordinator;
     private TabControl? tabControl;
@@ -56,6 +70,17 @@ public class TabbedRoutedViewHost : ContentControl, IActivatableView, ITabbedHos
         });
 
         CanCloseTabsProperty.Changed.AddClassHandler<TabbedRoutedViewHost>((host, _) =>
+        {
+            host.RefreshTabHeaders();
+        });
+
+        TabStripPlacementProperty.Changed.AddClassHandler<TabbedRoutedViewHost>((host, _) =>
+        {
+            if (host.tabControl != null)
+                host.tabControl.TabStripPlacement = host.TabStripPlacement;
+        });
+
+        TabHeaderMaxWidthProperty.Changed.AddClassHandler<TabbedRoutedViewHost>((host, _) =>
         {
             host.RefreshTabHeaders();
         });
@@ -106,6 +131,18 @@ public class TabbedRoutedViewHost : ContentControl, IActivatableView, ITabbedHos
         set => CanCloseTabs = value;
     }
 
+    public Dock TabStripPlacement
+    {
+        get => GetValue(TabStripPlacementProperty);
+        set => SetValue(TabStripPlacementProperty, value);
+    }
+
+    public double TabHeaderMaxWidth
+    {
+        get => GetValue(TabHeaderMaxWidthProperty);
+        set => SetValue(TabHeaderMaxWidthProperty, value);
+    }
+
     public IViewLocator? ViewLocator { get; set; }
 
     public IReadOnlyList<TabSession<TabItem>> Tabs => coordinator.Sessions;
@@ -127,6 +164,7 @@ public class TabbedRoutedViewHost : ContentControl, IActivatableView, ITabbedHos
             if (session.TabItem.Tag is TabHeaderModel model)
             {
                 model.CloseButton.IsVisible = session.CanClose && CanCloseTabs;
+                model.TitleBlock.MaxWidth = TabHeaderMaxWidth;
             }
         }
     }
@@ -137,53 +175,149 @@ public class TabbedRoutedViewHost : ContentControl, IActivatableView, ITabbedHos
         {
             tabControl = new TabControl
             {
-                HorizontalContentAlignment = global::Avalonia.Layout.HorizontalAlignment.Stretch,
-                VerticalContentAlignment = global::Avalonia.Layout.VerticalAlignment.Stretch
+                TabStripPlacement = TabStripPlacement,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                VerticalContentAlignment = VerticalAlignment.Stretch
             };
+            tabControl.Classes.Add("caramelo-tab-control");
+            ApplyTabStyles(tabControl);
         }
         return tabControl;
     }
 
+    private static void ApplyTabStyles(TabControl control)
+    {
+        var baseCloseStyle = new Style(x => x.OfType<Button>().Class("caramelo-tab-close"))
+        {
+            Setters =
+            {
+                new Setter(OpacityProperty, 0.50),
+                new Setter(BackgroundProperty, Brushes.Transparent)
+            }
+        };
+
+        var selectedTabCloseStyle = new Style(x => x.OfType<TabItem>().Class(":selected").Descendant().OfType<Button>().Class("caramelo-tab-close"))
+        {
+            Setters =
+            {
+                new Setter(OpacityProperty, 0.78)
+            }
+        };
+
+        var hoverTabCloseStyle = new Style(x => x.OfType<TabItem>().Class(":pointerover").Descendant().OfType<Button>().Class("caramelo-tab-close"))
+        {
+            Setters =
+            {
+                new Setter(OpacityProperty, 0.85)
+            }
+        };
+
+        var hoverCloseStyle = new Style(x => x.OfType<Button>().Class("caramelo-tab-close").Class(":pointerover"))
+        {
+            Setters =
+            {
+                new Setter(OpacityProperty, 1.0),
+                new Setter(BackgroundProperty, new SolidColorBrush(Color.FromArgb(40, 239, 68, 68))),
+                new Setter(ForegroundProperty, new SolidColorBrush(Color.FromRgb(239, 68, 68)))
+            }
+        };
+
+        var pressedCloseStyle = new Style(x => x.OfType<Button>().Class("caramelo-tab-close").Class(":pressed"))
+        {
+            Setters =
+            {
+                new Setter(OpacityProperty, 1.0),
+                new Setter(BackgroundProperty, new SolidColorBrush(Color.FromArgb(68, 220, 38, 38))),
+                new Setter(ForegroundProperty, new SolidColorBrush(Color.FromRgb(220, 38, 38)))
+            }
+        };
+
+        control.Styles.Add(baseCloseStyle);
+        control.Styles.Add(selectedTabCloseStyle);
+        control.Styles.Add(hoverTabCloseStyle);
+        control.Styles.Add(hoverCloseStyle);
+        control.Styles.Add(pressedCloseStyle);
+    }
+
+    private static IControlTemplate CreateCloseButtonTemplate() =>
+        new FuncControlTemplate<Button>((btn, _) =>
+            new Border
+            {
+                CornerRadius = btn.CornerRadius,
+                [!Border.BackgroundProperty] = new TemplateBinding(BackgroundProperty),
+                Child = new ContentPresenter
+                {
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    [!ContentPresenter.ContentProperty] = new TemplateBinding(ContentProperty)
+                }
+            });
+
     private (object Header, TabHeaderModel Model) BuildTabHeader(TabItem tabItem, IMvvmViewModel viewModel, bool canClose)
     {
-        var root = new DockPanel
+        var root = new Grid
         {
-            LastChildFill = true,
-            VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Center
+            ColumnDefinitions = new ColumnDefinitions("*, Auto"),
+            ColumnSpacing = 8,
+            VerticalAlignment = VerticalAlignment.Center
         };
+        root.Classes.Add("caramelo-tab-header");
+
+        var titleBlock = new TextBlock
+        {
+            Text = viewModel.Title,
+            MaxWidth = TabHeaderMaxWidth,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        ToolTip.SetTip(titleBlock, viewModel.Title);
 
         var closeButton = new Button
         {
-            Content = "✕",
-            Padding = new Thickness(4, 1),
-            Margin = new Thickness(8, 0, 0, 0),
+            Width = 20,
+            Height = 20,
+            MinWidth = 20,
+            MinHeight = 20,
+            Padding = new Thickness(0),
+            CornerRadius = new CornerRadius(5),
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
-            CornerRadius = new CornerRadius(4),
-            VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Center,
-            FontSize = 10,
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Focusable = false,
             IsVisible = canClose && CanCloseTabs,
-            Cursor = new Cursor(StandardCursorType.Hand)
+            Cursor = new Cursor(StandardCursorType.Hand),
+            Template = CreateCloseButtonTemplate()
         };
+        closeButton.Classes.Add("caramelo-tab-close");
 
-        ToolTip.SetTip(closeButton, "Fechar");
+        var closeIcon = new Path
+        {
+            Data = CloseIconGeometry,
+            Width = 8,
+            Height = 8,
+            Stretch = Stretch.Uniform,
+            StrokeThickness = 1.5,
+            StrokeLineCap = PenLineCap.Round,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            IsHitTestVisible = false
+        };
+        closeIcon.Bind(Shape.StrokeProperty, new Binding(nameof(Foreground)) { Source = closeButton });
+        closeButton.Content = closeIcon;
 
-        closeButton.Click += async (s, e) =>
+        ToolTip.SetTip(closeButton, "Fechar aba");
+
+        closeButton.Click += async (_, e) =>
         {
             e.Handled = true;
             await CloseTabAsync(tabItem);
         };
 
-        DockPanel.SetDock(closeButton, Dock.Right);
-        root.Children.Add(closeButton);
-
-        var titleBlock = new TextBlock
-        {
-            Text = viewModel.Title,
-            VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Center
-        };
-        DockPanel.SetDock(titleBlock, Dock.Left);
         root.Children.Add(titleBlock);
+        Grid.SetColumn(closeButton, 1);
+        root.Children.Add(closeButton);
 
         var model = new TabHeaderModel
         {
@@ -201,10 +335,20 @@ public class TabbedRoutedViewHost : ContentControl, IActivatableView, ITabbedHos
         {
             Content = viewInstance
         };
+        tabItem.Classes.Add("caramelo-tab-item");
 
         var (header, model) = BuildTabHeader(tabItem, viewModel, canClose);
         tabItem.Header = header;
         tabItem.Tag = model;
+
+        tabItem.PointerReleased += async (_, e) =>
+        {
+            if (e.InitialPressMouseButton == MouseButton.Middle && model.CloseButton.IsVisible)
+            {
+                e.Handled = true;
+                await CloseTabAsync(tabItem);
+            }
+        };
 
         return tabItem;
     }
@@ -214,6 +358,8 @@ public class TabbedRoutedViewHost : ContentControl, IActivatableView, ITabbedHos
         if (tabItem.Tag is TabHeaderModel model)
         {
             model.TitleBlock.Text = viewModel.Title;
+            model.TitleBlock.MaxWidth = TabHeaderMaxWidth;
+            ToolTip.SetTip(model.TitleBlock, viewModel.Title);
             model.CloseButton.IsVisible = canClose && CanCloseTabs;
         }
         else

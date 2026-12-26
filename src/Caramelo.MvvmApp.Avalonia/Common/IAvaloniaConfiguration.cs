@@ -1,6 +1,6 @@
 ﻿using Avalonia;
 
-namespace Caramelo.MvvmApp.Avalonia.Commom;
+namespace Caramelo.MvvmApp.Avalonia.Common;
 
 internal interface IAvaloniaConfiguration
 {

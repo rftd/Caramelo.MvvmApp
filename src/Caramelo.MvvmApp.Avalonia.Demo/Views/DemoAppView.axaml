@@ -10,8 +10,8 @@
                      xmlns:caramelo="https://github.com/rftd/Caramelo.MvvmApp"
                      mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="680"
                      Width="1020" Height="680"
-                     WindowDecorations="None"
                      CanResize="True"
+                     WindowStartupLocation="CenterScreen"
                      x:Class="Caramelo.MvvmApp.Avalonia.Demo.Views.DemoAppView"
                      Icon="/Assets/avalonia-logo.ico"
                      Title="Caramelo.MvvmApp Demo">
@@ -21,31 +21,21 @@
     </Design.DataContext>
 
     <DockPanel LastChildFill="True">
-        <actipro:WindowTitleBar DockPanel.Dock="Top" Content="{x:Null}">
+        <actipro:WindowTitleBar x:Name="MainTitleBar" DockPanel.Dock="Top" Content="{x:Null}" BorderThickness="0,0,0,1" Padding="0">
             <actipro:WindowTitleBar.LeftContent>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="4" Margin="8,0,0,0">
-                    <ToggleButton x:Name="NavDrawerSwitch"
-                                  IsChecked="True"
-                                  Classes="theme-subtle"
-                                  VerticalAlignment="Center"
-                                  ToolTip.Tip="Alternar menu lateral">
-                        <avalonia:MaterialIcon Kind="Menu" Width="18" Height="18" />
-                    </ToggleButton>
-                    <controls:DefaultCaption Title="Demonstração Avalonia" />
-                </StackPanel>
+                <controls:DefaultCaption Subtitle="Caramelo.MvvmApp" Title="Demonstração Avalonia" />
             </actipro:WindowTitleBar.LeftContent>
             <actipro:WindowTitleBar.RightContent>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="4" Margin="0,0,8,0">
-                    <actipro:ToggleThemeButton Classes="theme-subtle"
-                                               ToolTip.Tip="Alternar tema Claro / Escuro" />
+                <StackPanel Orientation="Horizontal" Margin="0,0,20,0">
+                    <actipro:ToggleThemeButton Theme="{actipro:ControlTheme TitleBarToggleThemeButton}"
+                                               ToolTip.Tip="Alternar modo claro / escuro" />
                 </StackPanel>
             </actipro:WindowTitleBar.RightContent>
         </actipro:WindowTitleBar>
 
-        <SplitView IsPaneOpen="{Binding #NavDrawerSwitch.IsChecked, Mode=TwoWay}"
-                   DisplayMode="CompactInline"
-                   OpenPaneLength="250"
-                   CompactPaneLength="52">
+        <SplitView IsPaneOpen="True"
+                   DisplayMode="Inline"
+                   OpenPaneLength="250">
             <SplitView.Pane>
                 <Border Background="{actipro:ThemeResource Container2BackgroundBrush}"
                         BorderBrush="{actipro:ThemeResource Container2BorderBrush}"
@@ -56,8 +46,7 @@
                                    FontSize="11"
                                    FontWeight="SemiBold"
                                    Foreground="{actipro:ThemeResource DefaultForegroundBrushTertiary}"
-                                   Margin="12,4,12,8"
-                                   IsVisible="{Binding #NavDrawerSwitch.IsChecked}" />
+                                   Margin="12,4,12,8" />
 
                         <Button Classes="theme-subtle"
                                 Command="{Binding OpenHomeCommand}"

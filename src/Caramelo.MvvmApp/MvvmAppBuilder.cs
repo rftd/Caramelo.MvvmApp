@@ -26,6 +26,7 @@ public sealed class MvvmAppBuilder
         Services = new ServiceCollection();
         Services.UseMicrosoftDependencyResolver();
         Services.AddSingleton<IConfiguration>(Configuration);
+        Services.AddLogging();
         
         InitializeNavigation();
         InitializeConfiguration();
@@ -50,20 +51,7 @@ public sealed class MvvmAppBuilder
     /// <summary>
     ///     A collection of logging providers for the application to compose. This is useful for adding new logging providers.
     /// </summary>
-    public ILoggingBuilder Logging
-    {
-        get
-        {
-            return logging ??= InitializeLogging();
-
-            ILoggingBuilder InitializeLogging()
-            {
-                // if someone accesses the Logging builder, ensure Logging has been initialized.
-                Services.AddLogging();
-                return new LoggingBuilder(Services);
-            }
-        }
-    }
+    public ILoggingBuilder Logging => logging ??= new LoggingBuilder(Services);
 
     #endregion Properties
 
@@ -78,9 +66,10 @@ public sealed class MvvmAppBuilder
 
     private void InitializeConfiguration()
     {
-        Configuration.AddJsonFile("appsettings.json", optional: true, reloadOnChange: true);
+        Configuration.SetBasePath(AppContext.BaseDirectory);
+        Configuration.AddJsonFile("appsettings.json", optional: true, reloadOnChange: false);
         Configuration.AddJsonFile(Debugger.IsAttached ? "appsettings.Debug.json" : "appsettings.Release.json",
-            optional: true, reloadOnChange: true);
+            optional: true, reloadOnChange: false);
     }
     
     public MvvmApp Build()

@@ -9,20 +9,25 @@ public static class ClassicDesktopApplicationExtensions
 {
     public static void Restart(this IClassicDesktopStyleApplicationLifetime app, params string[] args)
     {
-        var appPath = Path.GetDirectoryName(Environment.GetCommandLineArgs()[0]);
-        if (string.IsNullOrEmpty(appPath)) throw new Exception();
-        
-        var exeName = Path.GetFileNameWithoutExtension(Environment.GetCommandLineArgs()[0]);
-        exeName += OperatingSystem.IsWindows() ? ".exe" : "";
-        var exePath = Path.Combine(appPath, exeName);
-        
+        var exePath = Environment.ProcessPath;
+        if (string.IsNullOrEmpty(exePath))
+        {
+            var appPath = Path.GetDirectoryName(Environment.GetCommandLineArgs()[0]);
+            if (string.IsNullOrEmpty(appPath)) throw new InvalidOperationException("Não foi possível determinar o caminho do executável.");
+
+            var exeName = Path.GetFileNameWithoutExtension(Environment.GetCommandLineArgs()[0]);
+            exeName += OperatingSystem.IsWindows() ? ".exe" : "";
+            exePath = Path.Combine(appPath, exeName);
+        }
+
         var startInfo = new ProcessStartInfo
         {
             UseShellExecute = true,
             WorkingDirectory = Environment.CurrentDirectory,
-            FileName = exePath,
-            Arguments = string.Join(" ", args)
+            FileName = exePath
         };
+        foreach (var arg in args)
+            startInfo.ArgumentList.Add(arg);
 
         try
         {

@@ -4,8 +4,10 @@ using System.Reactive.Disposables;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using Caramelo.MvvmApp.Navigation;
 using Caramelo.MvvmApp.ViewModel;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,6 +31,8 @@ public class TabbedRoutedViewHost : ContentControl, IActivatableView, ITabbedHos
 
     #region Fields
 
+    private static readonly Geometry CloseIconGeometry = Geometry.Parse("M 0,0 L 8,8 M 8,0 L 0,8");
+
     public static readonly DependencyProperty RouterProperty =
         DependencyProperty.Register(
             nameof(Router),
@@ -49,6 +53,20 @@ public class TabbedRoutedViewHost : ContentControl, IActivatableView, ITabbedHos
             typeof(bool),
             typeof(TabbedRoutedViewHost),
             new PropertyMetadata(true, OnCanCloseTabsChanged));
+
+    public static readonly DependencyProperty TabStripPlacementProperty =
+        DependencyProperty.Register(
+            nameof(TabStripPlacement),
+            typeof(Dock),
+            typeof(TabbedRoutedViewHost),
+            new PropertyMetadata(Dock.Top, OnTabStripPlacementChanged));
+
+    public static readonly DependencyProperty TabHeaderMaxWidthProperty =
+        DependencyProperty.Register(
+            nameof(TabHeaderMaxWidth),
+            typeof(double),
+            typeof(TabbedRoutedViewHost),
+            new PropertyMetadata(220d, OnTabHeaderMaxWidthChanged));
 
     private readonly TabbedHostCoordinator<TabItem> coordinator;
     private TabControl? tabControl;
@@ -99,6 +117,18 @@ public class TabbedRoutedViewHost : ContentControl, IActivatableView, ITabbedHos
         set => CanCloseTabs = value;
     }
 
+    public Dock TabStripPlacement
+    {
+        get => (Dock)GetValue(TabStripPlacementProperty);
+        set => SetValue(TabStripPlacementProperty, value);
+    }
+
+    public double TabHeaderMaxWidth
+    {
+        get => (double)GetValue(TabHeaderMaxWidthProperty);
+        set => SetValue(TabHeaderMaxWidthProperty, value);
+    }
+
     public IViewLocator? ViewLocator { get; set; }
 
     public IReadOnlyList<TabSession<TabItem>> Tabs => coordinator.Sessions;
@@ -133,6 +163,22 @@ public class TabbedRoutedViewHost : ContentControl, IActivatableView, ITabbedHos
         }
     }
 
+    private static void OnTabStripPlacementChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is TabbedRoutedViewHost host && host.tabControl != null)
+        {
+            host.tabControl.TabStripPlacement = host.TabStripPlacement;
+        }
+    }
+
+    private static void OnTabHeaderMaxWidthChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is TabbedRoutedViewHost host)
+        {
+            host.RefreshTabHeaders();
+        }
+    }
+
     public void CloseTab(TabItem tabItem) => coordinator.CloseTab(tabItem);
 
     public Task<bool> CloseTabAsync(TabItem tabItem) => coordinator.CloseTabAsync(tabItem);
@@ -146,6 +192,7 @@ public class TabbedRoutedViewHost : ContentControl, IActivatableView, ITabbedHos
                 model.CloseButton.Visibility = (session.CanClose && CanCloseTabs)
                     ? Visibility.Visible
                     : Visibility.Collapsed;
+                model.TitleBlock.MaxWidth = TabHeaderMaxWidth;
             }
         }
     }
@@ -156,6 +203,7 @@ public class TabbedRoutedViewHost : ContentControl, IActivatableView, ITabbedHos
         {
             tabControl = new TabControl
             {
+                TabStripPlacement = TabStripPlacement,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
                 VerticalContentAlignment = VerticalAlignment.Stretch
             };
@@ -173,39 +221,62 @@ public class TabbedRoutedViewHost : ContentControl, IActivatableView, ITabbedHos
 
         var closeButton = new Button
         {
-            Content = "×",
-            Padding = new Thickness(4, 0, 4, 0),
+            Width = 20,
+            Height = 20,
+            Padding = new Thickness(0),
             Margin = new Thickness(8, 0, 0, 0),
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
             VerticalAlignment = VerticalAlignment.Center,
-            FontSize = 13,
-            FontWeight = FontWeights.Bold,
+            Opacity = 0.65,
             Focusable = false,
             Cursor = Cursors.Hand,
-            ToolTip = "Fechar",
+            ToolTip = "Fechar aba",
             Visibility = (canClose && CanCloseTabs) ? Visibility.Visible : Visibility.Collapsed
         };
+
+        var closeIcon = new Path
+        {
+            Data = CloseIconGeometry,
+            Width = 8,
+            Height = 8,
+            Stretch = Stretch.Uniform,
+            StrokeThickness = 1.5,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            IsHitTestVisible = false
+        };
+        closeIcon.SetBinding(Shape.StrokeProperty, new Binding(nameof(Foreground)) { Source = closeButton });
+        closeButton.Content = closeIcon;
 
         var template = new ControlTemplate(typeof(Button));
         var border = new FrameworkElementFactory(typeof(Border));
         border.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
-        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
+        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(5));
 
         var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
         presenter.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
         presenter.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
-        presenter.SetValue(ContentPresenter.MarginProperty, new Thickness(2, 0, 2, 0));
         border.AppendChild(presenter);
         template.VisualTree = border;
 
         var hoverTrigger = new Trigger { Property = Button.IsMouseOverProperty, Value = true };
-        hoverTrigger.Setters.Add(new Setter(Button.BackgroundProperty, new SolidColorBrush(Color.FromArgb(32, 128, 128, 128))));
+        hoverTrigger.Setters.Add(new Setter(Button.OpacityProperty, 1.0));
+        hoverTrigger.Setters.Add(new Setter(Button.BackgroundProperty, new SolidColorBrush(Color.FromArgb(40, 239, 68, 68))));
+        hoverTrigger.Setters.Add(new Setter(Button.ForegroundProperty, new SolidColorBrush(Color.FromRgb(239, 68, 68))));
         template.Triggers.Add(hoverTrigger);
+
+        var pressedTrigger = new Trigger { Property = Button.IsPressedProperty, Value = true };
+        pressedTrigger.Setters.Add(new Setter(Button.OpacityProperty, 1.0));
+        pressedTrigger.Setters.Add(new Setter(Button.BackgroundProperty, new SolidColorBrush(Color.FromArgb(68, 220, 38, 38))));
+        pressedTrigger.Setters.Add(new Setter(Button.ForegroundProperty, new SolidColorBrush(Color.FromRgb(220, 38, 38))));
+        template.Triggers.Add(pressedTrigger);
 
         closeButton.Template = template;
 
-        closeButton.Click += async (s, e) =>
+        closeButton.Click += async (_, e) =>
         {
             e.Handled = true;
             await CloseTabAsync(tabItem);
@@ -217,6 +288,9 @@ public class TabbedRoutedViewHost : ContentControl, IActivatableView, ITabbedHos
         var titleBlock = new TextBlock
         {
             Text = viewModel.Title,
+            MaxWidth = TabHeaderMaxWidth,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            ToolTip = viewModel.Title,
             VerticalAlignment = VerticalAlignment.Center
         };
         DockPanel.SetDock(titleBlock, Dock.Left);
@@ -243,6 +317,15 @@ public class TabbedRoutedViewHost : ContentControl, IActivatableView, ITabbedHos
         tabItem.Header = header;
         tabItem.Tag = model;
 
+        tabItem.MouseUp += async (_, e) =>
+        {
+            if (e.ChangedButton == MouseButton.Middle && model.CloseButton.Visibility == Visibility.Visible)
+            {
+                e.Handled = true;
+                await CloseTabAsync(tabItem);
+            }
+        };
+
         return tabItem;
     }
 
@@ -251,6 +334,8 @@ public class TabbedRoutedViewHost : ContentControl, IActivatableView, ITabbedHos
         if (tabItem.Tag is TabHeaderModel model)
         {
             model.TitleBlock.Text = viewModel.Title;
+            model.TitleBlock.MaxWidth = TabHeaderMaxWidth;
+            model.TitleBlock.ToolTip = viewModel.Title;
             model.CloseButton.Visibility = (canClose && CanCloseTabs)
                 ? Visibility.Visible
                 : Visibility.Collapsed;

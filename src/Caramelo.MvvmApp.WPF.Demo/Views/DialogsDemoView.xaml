@@ -12,7 +12,7 @@
             <WrapPanel Orientation="Horizontal" Margin="0,0,0,16">
                 <Button Content="Informação (InfoAsync)" Command="{Binding ShowInfoCommand}" Padding="8,4" Margin="0,0,12,12" />
                 <Button Content="Aviso (WarnAsync)" Command="{Binding ShowWarningCommand}" Padding="8,4" Margin="0,0,12,12" />
-                <Button Content="Erro (ErroAsync)" Command="{Binding ShowErrorCommand}" Padding="8,4" Margin="0,0,12,12" />
+                <Button Content="Erro (ErrorAsync)" Command="{Binding ShowErrorCommand}" Padding="8,4" Margin="0,0,12,12" />
                 <Button Content="Confirmação (ConfirmAsync)" Command="{Binding ShowConfirmCommand}" Padding="8,4" Margin="0,0,12,12" />
                 <Button Content="Entrada de Texto (InputAsync)" Command="{Binding ShowInputCommand}" Padding="8,4" Margin="0,0,12,12" />
             </WrapPanel>

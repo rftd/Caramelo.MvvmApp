@@ -1,6 +1,6 @@
 # Caramelo.MvvmApp
 
-**Caramelo.MvvmApp** é um micro-framework MVVM moderno para aplicações desktop em **.NET** (`net8.0`, `net9.0` e `net10.0`), construído sobre o [ReactiveUI](https://www.reactiveui.net/) e integrado nativamente ao ecossistema `Microsoft.Extensions` (Injeção de Dependência, Configuração e Logging), com suporte completo para **Avalonia UI** e **WPF**.
+**Caramelo.MvvmApp** é um micro-framework MVVM moderno para aplicações desktop em **.NET** (`net8.0`, `net9.0`, `net10.0` e `net11.0`), construído sobre o [ReactiveUI](https://www.reactiveui.net/) e integrado nativamente ao ecossistema `Microsoft.Extensions` (Injeção de Dependência, Configuração e Logging), com suporte completo para **Avalonia UI** e **WPF**.
 
 ---
 
@@ -9,15 +9,15 @@
 - **Inicialização Fluente (`MvvmAppBuilder`)**: Padrão familiar inspirado no `HostApplicationBuilder` do .NET, integrando `IServiceCollection`, `IConfiguration` (`appsettings.json`, `appsettings.Debug.json` / `appsettings.Release.json`) e `ILoggingBuilder` ao `Splat` / `ReactiveUI`.
 - **Compartilhamento Total de ViewModels**: Escreva suas ViewModels e regras de navegação uma única vez em um projeto base e reutilize-as tanto no **Avalonia UI** quanto no **WPF**.
 - **Navegação Tipada e Assíncrona (`INavigationService`)**:
-  - Navegação simples (`GoToAsync<TViewModel>()`).
+  - Navegação simples (`GoToAsync<TViewModel>()`) e limpeza de pilha (`GoToAndResetAsync<TViewModel>()`).
   - Passagem de parâmetros fortemente tipados (`MvvmViewModel<TParameter>`).
   - Retorno assíncrono de resultados entre telas (`MvvmResultViewModel<TResult>` e `MvvmViewModel<TParameter, TResult>`).
-  - Guardas de navegação (`CanNavigateAsync`) para interceptar saídas e evitar perda de alterações não salvas.
+  - Guardas de navegação (`CanNavigateAsync`) e fechamento de janela (`AppViewModel.CanCloseAsync`) para evitar perda de alterações não salvas.
 - **Navegação em Abas (`TabbedRoutedViewHost`)**:
   - Controle visual nativo para Avalonia e WPF que gerencia múltiplas abas, cada uma com sua própria pilha de navegação independente (`RoutingState`).
   - Controle declarativo por atributos: `[NewTab]`, `[CurrentTab]` e `[CanClose(true/false)]`.
 - **Serviço de Diálogos (`IDialogService`)**:
-  - Diálogos prontos para uso: Informação (`InfoAsync`), Aviso (`WarnAsync`), Erro (`ErroAsync`), Confirmação (`ConfirmAsync`) e Entrada de Texto (`InputAsync`).
+  - Diálogos prontos para uso: Informação (`InfoAsync`), Aviso (`WarnAsync`), Erro (`ErrorAsync`), Confirmação (`ConfirmAsync`) e Entrada de Texto (`InputAsync`).
   - Suporte a diálogos customizados baseados em `MvvmDialogViewModel<TParameter, TResult>`.
 - **Ciclo de Vida de Views e Splash Screen**:
   - Hooks de ciclo de vida nas ViewModels (`ViewCreated`, `ViewAppearing`, `ViewAppeared`, `ViewDisappearing`, `ViewDisappeared`, `ViewDestroy`).
@@ -31,9 +31,9 @@
 
 | Pacote / Projeto | Descrição | Frameworks Alvo |
 | :--- | :--- | :--- |
-| **`Caramelo.MvvmApp`** | Núcleo do framework (Builder, ViewModels base, `INavigationService`, `IDialogService`, Atributos e Contratos) | `net8.0`, `net9.0`, `net10.0` |
-| **`Caramelo.MvvmApp.Avalonia`** | Implementação de controles (`MvvmWindow`, `MvvmUserControl`, `TabbedRoutedViewHost`) e diálogos para **Avalonia UI** | `net8.0`, `net9.0`, `net10.0` |
-| **`Caramelo.MvvmApp.WPF`** | Implementação de controles (`MvvmWindow`, `MvvmUserControl`, `TabbedRoutedViewHost`) e diálogos para **WPF** | `net8.0-windows`, `net9.0-windows`, `net10.0-windows` |
+| **`Caramelo.MvvmApp`** | Núcleo do framework (Builder, ViewModels base, `INavigationService`, `IDialogService`, Atributos e Contratos) | `net8.0`, `net9.0`, `net10.0`, `net11.0` |
+| **`Caramelo.MvvmApp.Avalonia`** | Implementação de controles (`MvvmWindow`, `MvvmUserControl`, `TabbedRoutedViewHost`) e diálogos para **Avalonia UI** | `net8.0`, `net9.0`, `net10.0`, `net11.0` |
+| **`Caramelo.MvvmApp.WPF`** | Implementação de controles (`MvvmWindow`, `MvvmUserControl`, `TabbedRoutedViewHost`) e diálogos para **WPF** | `net8.0-windows`, `net9.0-windows`, `net10.0-windows`, `net11.0-windows` |
 | **`Caramelo.MvvmApp.Demo.Core`** | Biblioteca compartilhada com as ViewModels de demonstração | `net10.0` |
 | **`Caramelo.MvvmApp.Avalonia.Demo`** | Aplicação de demonstração em Avalonia UI | `net10.0` |
 | **`Caramelo.MvvmApp.WPF.Demo`** | Aplicação de demonstração em WPF | `net10.0-windows` |
@@ -243,6 +243,16 @@ public partial class RelatorioViewModel : MvvmViewModel
         Title = "Relatório";
     }
 }
+
+// Abre em uma nova aba de instância única: se já estiver aberta, foca a aba existente
+[NewTab(canClose: true, singleInstance: true)]
+public partial class CatalogoViewModel : MvvmViewModel
+{
+    public CatalogoViewModel(IServiceProvider service) : base(service)
+    {
+        Title = "Catálogo";
+    }
+}
 ```
 
 ---
@@ -283,7 +293,7 @@ Todas as ViewModels derivadas de `MvvmViewModel` possuem acesso direto à propri
 // Mensagens rápidas
 await Dialogs.InfoAsync("Operação concluída com sucesso!");
 await Dialogs.WarnAsync("Atenção: verifique os campos informados.");
-await Dialogs.ErroAsync("Não foi possível conectar ao servidor.");
+await Dialogs.ErrorAsync("Não foi possível conectar ao servidor.");
 
 // Diálogo de confirmação (Sim / Não)
 bool confirmado = await Dialogs.ConfirmAsync("Excluir Registro", "Deseja realmente excluir este item?");

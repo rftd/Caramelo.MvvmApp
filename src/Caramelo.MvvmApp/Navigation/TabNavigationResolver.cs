@@ -45,4 +45,19 @@ public static class TabNavigationResolver
     {
         return ResolveCanClose(view?.GetType(), viewModel?.GetType(), defaultCanClose);
     }
+
+    public static bool ResolveSingleInstance(Type? viewType, Type? viewModelType)
+    {
+        var viewAttr = viewType?.GetCustomAttribute<TabNavigationAttribute>(inherit: true);
+        if (viewAttr is { HasExplicitSingleInstance: true })
+            return viewAttr.SingleInstance;
+
+        var vmAttr = viewModelType?.GetCustomAttribute<TabNavigationAttribute>(inherit: true);
+        return vmAttr is { HasExplicitSingleInstance: true } && vmAttr.SingleInstance;
+    }
+
+    public static bool ResolveSingleInstance(object? view, object? viewModel)
+    {
+        return ResolveSingleInstance(view?.GetType(), viewModel?.GetType());
+    }
 }

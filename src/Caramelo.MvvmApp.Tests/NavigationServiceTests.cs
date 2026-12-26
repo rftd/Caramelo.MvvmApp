@@ -1,9 +1,11 @@
 using Caramelo.MvvmApp.Dialogs;
+using Caramelo.MvvmApp.Extensions;
 using Caramelo.MvvmApp.Navigation;
 using Caramelo.MvvmApp.Services;
 using Caramelo.MvvmApp.Services.Impl;
 using Caramelo.MvvmApp.ViewModel;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace Caramelo.MvvmApp.Tests;
@@ -81,6 +83,58 @@ public sealed class NavigationServiceTests
         Assert.IsType<ThrowingViewModel>(router.NavigationStack.Single());
     }
 
+    [Fact]
+    public async Task GoToAsync_CompletesWithDefault_WhenViewModelRemovedWithoutResult()
+    {
+        await using var services = CreateServices();
+        var navigation = services.GetRequiredService<INavigationService>();
+        var router = services.GetRequiredService<IRouterService>().GetDefaultRouter();
+
+        var resultTask = navigation.GoToAsync<IntResultViewModel, int>();
+        await WaitUntilAsync(() => router.NavigationStack.Count == 1);
+        var viewModel = Assert.IsType<IntResultViewModel>(router.NavigationStack.Single());
+
+        router.NavigationStack.Remove(viewModel);
+
+        Assert.Equal(default, await resultTask.WaitAsync(TimeSpan.FromSeconds(5)));
+    }
+
+    [Fact]
+    public async Task GoToAndResetAsync_ClearsPreviousStackAndNavigates()
+    {
+        await using var services = CreateServices();
+        var navigation = services.GetRequiredService<INavigationService>();
+        var router = services.GetRequiredService<IRouterService>().GetDefaultRouter();
+
+        await navigation.GoToAsync<IntResultViewModel>();
+        await navigation.GoToAndResetAsync<ParameterizedViewModel, string>("reset-param");
+
+        var active = Assert.IsType<ParameterizedViewModel>(Assert.Single(router.NavigationStack));
+        Assert.Equal("reset-param", active.Parameter);
+    }
+
+    [Fact]
+    public void MvvmAppBuilder_WithoutTouchingLogging_RegistersLoggerFactory()
+    {
+        var builder = MvvmApp.CreateBuilder();
+        builder.Services.AddSingleton<IMvvmApplication, StubMvvmApplication>();
+
+        using var app = builder.Build();
+
+        Assert.NotNull(app.Services.GetRequiredService<ILoggerFactory>());
+    }
+
+    [Fact]
+    public void AddViewAndModelFromAssembly_WithDuplicateAssembly_DoesNotThrow()
+    {
+        var services = new ServiceCollection();
+        var asm = typeof(NavigationServiceTests).Assembly;
+
+        services.AddViewAndModelFromAssembly(asm, asm);
+
+        Assert.Contains(services, d => d.ServiceType == typeof(IViewFor<DefaultViewModel>));
+    }
+
     private static ServiceProvider CreateServices()
     {
         var services = new ServiceCollection();
@@ -89,6 +143,7 @@ public sealed class NavigationServiceTests
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IDialogService, StubDialogService>();
         services.AddTransient<IntResultViewModel>();
+        services.AddTransient<ParameterizedViewModel>();
         services.AddTransient<ParameterizedResultViewModel>();
         services.AddTransient<BlockingViewModel>();
         services.AddTransient<ThrowingViewModel>();
@@ -104,6 +159,14 @@ public sealed class NavigationServiceTests
 }
 
 public sealed class IntResultViewModel(IServiceProvider service) : MvvmResultViewModel<int>(service);
+
+public sealed class ParameterizedViewModel(IServiceProvider service)
+    : MvvmViewModel<string>(service)
+{
+    public string? Parameter { get; private set; }
+
+    public override void Initialize(string parameter) => Parameter = parameter;
+}
 
 public sealed class ParameterizedResultViewModel(IServiceProvider service)
     : MvvmViewModel<string, int>(service)
@@ -139,7 +202,7 @@ internal sealed class StubDialogService : IDialogService
     public Task ShowAsync(string title, string message) => Task.CompletedTask;
     public Task InfoAsync(string message) => Task.CompletedTask;
     public Task WarnAsync(string message) => Task.CompletedTask;
-    public Task ErroAsync(string message) => Task.CompletedTask;
+    public Task ErrorAsync(string message) => Task.CompletedTask;
     public Task<string> InputAsync(string title, string message) => Task.FromResult(string.Empty);
     public Task<bool> ConfirmAsync(string title, string message) => Task.FromResult(false);
 
@@ -166,4 +229,10 @@ internal sealed class StubDialogService : IDialogService
     public Task ShowAsync<TViewModel>()
         where TViewModel : MvvmDialogViewModel<DialogOptions, System.Reactive.Unit> =>
         Task.FromException(new NotSupportedException());
+}
+
+internal sealed class StubMvvmApplication : IMvvmApplication
+{
+    public int Run() => 0;
+    public void Dispose() { }
 }

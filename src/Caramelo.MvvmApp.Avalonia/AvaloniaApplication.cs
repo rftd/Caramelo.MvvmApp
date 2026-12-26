@@ -1,6 +1,6 @@
 ﻿using System;
 using Avalonia;
-using Caramelo.MvvmApp.Avalonia.Commom;
+using Caramelo.MvvmApp.Avalonia.Common;
 using Caramelo.MvvmApp.ViewModel;
 using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI.Avalonia.Reactive;

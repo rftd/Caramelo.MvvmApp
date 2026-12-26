@@ -14,7 +14,7 @@ public interface IDialogService
     
     Task WarnAsync(string message);
     
-    Task ErroAsync(string message);
+    Task ErrorAsync(string message);
     
     Task<string> InputAsync(string title, string message);
     

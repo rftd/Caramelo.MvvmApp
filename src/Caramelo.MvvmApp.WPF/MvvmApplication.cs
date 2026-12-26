@@ -36,6 +36,12 @@ public abstract class MvvmApplication<TViewModel> : Application, IMvvmApplicatio
 
     #endregion Constructors
     
+    #region Protected Properties
+
+    protected virtual bool EnableSingleInstance => true;
+
+    #endregion Protected Properties
+
     #region Protected Methods
 
     /// <summary>
@@ -89,17 +95,34 @@ public abstract class MvvmApplication<TViewModel> : Application, IMvvmApplicatio
         // Signs up for the unhandled exception event, which is raised when an exception was thrown, which was not handled by user-code
         AppDomain.CurrentDomain.UnhandledException += (_, eventArguments) => OnUnhandledExceptionAsync(eventArguments);
 
-        // Determines whether this application instance is the first instance of the application or whether another instance is already running (this can be used to force the application to be a single instance application)
-        var mutex = new Mutex(true, Assembly.GetExecutingAssembly().FullName, out var isFirstInstance);
-
-        // If this is the first instance of the application, the mutex is set and stored, so that it can be disposed of when this instance closes
-        if (isFirstInstance) singleInstanceMutex = mutex;
+        // Determines whether this application instance is the first instance of the application or whether another instance is already running
+        var isFirstInstance = true;
+        if (EnableSingleInstance)
+        {
+            var mutexName = Assembly.GetEntryAssembly()?.GetName().Name
+                            ?? GetType().Assembly.GetName().Name
+                            ?? "Caramelo.MvvmApp";
+            var mutex = new Mutex(true, mutexName, out isFirstInstance);
+            if (isFirstInstance)
+                singleInstanceMutex = mutex;
+            else
+                mutex.Dispose();
+        }
 
         var appViewModel = MvvmApp.Current.Services.GetRequiredService<TViewModel>();
+
+        if (!isFirstInstance)
+        {
+            OnStarted(e.Args, isFirstInstance: false, appViewModel);
+            return;
+        }
+
         var viewLocator = MvvmApp.Current.Services.GetRequiredService<IViewLocator>();
         var mainView = viewLocator.ResolveViewUnsafe(appViewModel, contract: null);
-        if(mainView == null) throw new ApplicationException("View principal não encontrada.");
-        
+        if (mainView == null) throw new ApplicationException("View principal não encontrada.");
+
+        appViewModel.ViewCreated();
+
         // Calls the on started method where the user is able to call his own code to set up the application
         OnStarted(e.Args, isFirstInstance, appViewModel);
         

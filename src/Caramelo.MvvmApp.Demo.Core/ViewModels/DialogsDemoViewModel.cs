@@ -37,7 +37,7 @@ public partial class DialogsDemoViewModel : MvvmViewModel
     private async Task ShowErrorAsync()
     {
         Log.LogInformation("Exibindo diálogo Error");
-        await Dialogs.ErroAsync("Ocorreu um erro simulado para demonstração.");
+        await Dialogs.ErrorAsync("Ocorreu um erro simulado para demonstração.");
         LastResult = "Erro exibido com sucesso.";
     }
 

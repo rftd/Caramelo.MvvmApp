@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Linq;
 using Avalonia;
-using Caramelo.MvvmApp.Avalonia.Commom;
+using Caramelo.MvvmApp.Avalonia.Common;
 using Caramelo.MvvmApp.Avalonia.Dialogs;
 using Caramelo.MvvmApp.Avalonia.Services;
 using Caramelo.MvvmApp.Extensions;
