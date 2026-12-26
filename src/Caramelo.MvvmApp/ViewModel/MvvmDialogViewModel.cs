@@ -1,6 +1,7 @@
 ﻿using Caramelo.MvvmApp.Dialogs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using ReactiveUI.Reactive;
 using ReactiveUI.SourceGenerators;
 
@@ -20,6 +21,14 @@ public abstract partial class MvvmDialogViewModel<TParameter, TResult> : Reactiv
     #endregion Fields
 
     #region Constructors
+
+    protected MvvmDialogViewModel()
+    {
+        Service = null!;
+        Log = NullLogger.Instance;
+        IsBusy = false;
+        DialogResult = default!;
+    }
 
     protected MvvmDialogViewModel(IServiceProvider service)
     {

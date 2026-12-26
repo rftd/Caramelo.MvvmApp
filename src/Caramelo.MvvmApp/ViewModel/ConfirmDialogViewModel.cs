@@ -7,6 +7,12 @@ public sealed partial class ConfirmDialogViewModel : MvvmDialogViewModel<DialogM
 {
     #region Constructors
 
+    public ConfirmDialogViewModel()
+    {
+        Title = "Confirmação";
+        Message = "Deseja confirmar esta operação?";
+    }
+
     public ConfirmDialogViewModel(IServiceProvider service) : base(service)
     {
         Message = "Confirm";

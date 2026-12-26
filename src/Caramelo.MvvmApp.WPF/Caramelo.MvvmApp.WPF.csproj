@@ -8,11 +8,11 @@
         <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <NoWarn>$(NoWarn);CS1591;NU1701</NoWarn>
-        <AssemblyVersion>1.0.0</AssemblyVersion>
-        <FileVersion>1.0.0</FileVersion>
+        <AssemblyVersion>1.0.1</AssemblyVersion>
+        <FileVersion>1.0.1</FileVersion>
         <Authors>RFTD</Authors>
         <LangVersion>default</LangVersion>
-        <Version>1.0.0</Version>
+        <Version>1.0.1</Version>
         <Title>Caramelo.MvvmApp.WPF</Title>
         <Description>Implementação WPF do micro-framework Caramelo.MvvmApp com MvvmWindow, TabbedRoutedViewHost e IDialogService.</Description>
         <PackageTags>mvvm;reactiveui;wpf;desktop;navigation;dialogs</PackageTags>

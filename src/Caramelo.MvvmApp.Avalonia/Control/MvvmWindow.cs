@@ -21,13 +21,14 @@ public class MvvmWindow<TViewModel> : Window, IViewFor<TViewModel>
     {
         Loaded += (_, _) =>
         {
+            if (Design.IsDesignMode) return;
             ViewModel?.ViewAppearing();
             ViewModel?.ViewAppeared();
         };
 
         Closing += async (_, e) =>
         {
-            if (allowClose || e.IsProgrammatic
+            if (Design.IsDesignMode || allowClose || e.IsProgrammatic
                 || e.CloseReason is WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown
                 || ViewModel is not AppViewModel appViewModel)
                 return;
@@ -56,7 +57,7 @@ public class MvvmWindow<TViewModel> : Window, IViewFor<TViewModel>
 
         Unloaded += (_, _) =>
         {
-            if (unloaded) return;
+            if (Design.IsDesignMode || unloaded) return;
 
             ViewModel?.ViewDisappearing();
             ViewModel?.ViewDisappeared();

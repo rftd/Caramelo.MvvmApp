@@ -14,6 +14,12 @@ public abstract class AppViewModel : RoutableViewModel
     
     #region Constructors
 
+    protected AppViewModel()
+    {
+        finishApp = new Subject<int>();
+        restartApp = new Subject<string[]>();
+    }
+
     protected AppViewModel(IServiceProvider service) : base(service)
     {
         finishApp = new Subject<int>();

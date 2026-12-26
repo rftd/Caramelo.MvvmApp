@@ -1,4 +1,5 @@
 using System;
+using Avalonia.Controls;
 using Caramelo.MvvmApp.Avalonia.Demo.Common;
 using Caramelo.MvvmApp.Demo.Core.ViewModels;
 using ReactiveUI.Reactive;
@@ -11,6 +12,9 @@ public partial class DemoAppView : MvvmWindow<DemoAppViewModel>
     {
         InitializeComponent();
         WindowChromeHelper.ApplyWindowChrome(this, MainTitleBar);
+        if (Design.IsDesignMode)
+            return;
+
         this.WhenActivated((Action<Action<IDisposable>>)(disposeWith =>
         {
             var subscription = ViewModel?.OpenHomeCommand.Execute().Subscribe();

@@ -135,6 +135,21 @@ public sealed class NavigationServiceTests
         Assert.Contains(services, d => d.ServiceType == typeof(IViewFor<DefaultViewModel>));
     }
 
+    [Fact]
+    public void BuiltInDialogViewModels_SupportParameterlessDesignTimeConstruction()
+    {
+        var messageVm = new MessageDialogViewModel();
+        var confirmVm = new ConfirmDialogViewModel();
+        var inputVm = new InputDialogViewModel();
+
+        Assert.False(string.IsNullOrWhiteSpace(messageVm.Message));
+        Assert.False(string.IsNullOrWhiteSpace(confirmVm.Message));
+        Assert.False(string.IsNullOrWhiteSpace(inputVm.Message));
+        Assert.NotNull(messageVm.OkCommand);
+        Assert.NotNull(inputVm.ConfirmCommand);
+        Assert.NotNull(inputVm.CancelCommand);
+    }
+
     private static ServiceProvider CreateServices()
     {
         var services = new ServiceCollection();

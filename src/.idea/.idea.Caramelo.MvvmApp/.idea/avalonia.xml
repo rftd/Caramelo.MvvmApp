@@ -7,6 +7,10 @@
         <entry key="Caramelo.MvvmApp.Avalonia.Demo/Views/AvaloniaBootstrapperView.axaml" value="Caramelo.MvvmApp.Avalonia.Demo/Caramelo.MvvmApp.Avalonia.Demo.csproj" />
         <entry key="Caramelo.MvvmApp.Avalonia.Demo/Views/DemoAppView.axaml" value="Caramelo.MvvmApp.Avalonia.Demo/Caramelo.MvvmApp.Avalonia.Demo.csproj" />
         <entry key="Caramelo.MvvmApp.Avalonia.Demo/Views/DemoView.axaml" value="Caramelo.MvvmApp.Avalonia.Demo/Caramelo.MvvmApp.Avalonia.Demo.csproj" />
+        <entry key="Caramelo.MvvmApp.Avalonia.Demo/Views/DetailView.axaml" value="Caramelo.MvvmApp.Avalonia.Demo/Caramelo.MvvmApp.Avalonia.Demo.csproj" />
+        <entry key="Caramelo.MvvmApp.Avalonia.Demo/Views/NewTabDemoView.axaml" value="Caramelo.MvvmApp.Avalonia.Demo/Caramelo.MvvmApp.Avalonia.Demo.csproj" />
+        <entry key="Caramelo.MvvmApp.Avalonia.Demo/Views/ParametersDemoView.axaml" value="Caramelo.MvvmApp.Avalonia.Demo/Caramelo.MvvmApp.Avalonia.Demo.csproj" />
+        <entry key="Caramelo.MvvmApp.Avalonia.Demo/Views/SubDetailView.axaml" value="Caramelo.MvvmApp.Avalonia.Demo/Caramelo.MvvmApp.Avalonia.Demo.csproj" />
         <entry key="Caramelo.MvvmApp.Avalonia/Dialogs/ConfirmDialogView.axaml" value="Caramelo.MvvmApp.Avalonia.Demo/Caramelo.MvvmApp.Avalonia.Demo.csproj" />
         <entry key="Caramelo.MvvmApp.Avalonia/Dialogs/InputDialogView.axaml" value="Caramelo.MvvmApp.Avalonia.Demo/Caramelo.MvvmApp.Avalonia.Demo.csproj" />
         <entry key="Caramelo.MvvmApp.Avalonia/Dialogs/MessageDialogView.axaml" value="Caramelo.MvvmApp.Avalonia.Demo/Caramelo.MvvmApp.Avalonia.Demo.csproj" />

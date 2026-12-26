@@ -84,7 +84,8 @@ public abstract class MvvmApplication<TViewModel> : Application
     {
         base.OnFrameworkInitializationCompleted();
         
-        if(ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime) return;
+        if (Design.IsDesignMode || MvvmApp.Current is null || ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime)
+            return;
         
         AppDomain.CurrentDomain.UnhandledException += (_, eventArguments) => OnUnhandledExceptionAsync(eventArguments);
         DesktopApp.Exit += (_, _) =>

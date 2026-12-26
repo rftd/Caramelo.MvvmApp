@@ -8,6 +8,10 @@ namespace Caramelo.MvvmApp.Demo.Core.ViewModels;
 
 public partial class DemoAppViewModel : AppViewModel
 {
+    public DemoAppViewModel()
+    {
+    }
+
     public DemoAppViewModel(IServiceProvider service) : base(service)
     {
     }

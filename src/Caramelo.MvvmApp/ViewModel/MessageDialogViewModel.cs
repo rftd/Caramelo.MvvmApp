@@ -15,6 +15,13 @@ public sealed partial class MessageDialogViewModel : MvvmDialogViewModel<DialogM
 
     #region Constructors
 
+    public MessageDialogViewModel()
+    {
+        Title = "Informação";
+        Message = "Prévia da mensagem de diálogo.";
+        OkCommand = ReactiveCommand.Create(OnOkButtonPressed);
+    }
+
     public MessageDialogViewModel(IServiceProvider service) : base(service)
     {
         OkCommand = ReactiveCommand.Create(OnOkButtonPressed);

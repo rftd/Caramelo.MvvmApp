@@ -8,6 +8,11 @@ public abstract class RoutableViewModel : MvvmViewModel, IScreen
 {
     #region Constructors
 
+    protected RoutableViewModel()
+    {
+        Router = new RoutingState();
+    }
+
     protected RoutableViewModel(IServiceProvider service) : base(service)
     {
         Router = Service.GetRequiredService<IRouterService>().GetDefaultRouter();

@@ -6,11 +6,11 @@
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <NoWarn>$(NoWarn);CS1591</NoWarn>
         <Authors>RFTD</Authors>
-        <AssemblyVersion>1.0.0</AssemblyVersion>
-        <FileVersion>1.0.0</FileVersion>
+        <AssemblyVersion>1.0.1</AssemblyVersion>
+        <FileVersion>1.0.1</FileVersion>
         <LangVersion>Default</LangVersion>
         <TargetFrameworks>net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
-        <Version>1.0.0</Version>
+        <Version>1.0.1</Version>
         <Title>Caramelo.MvvmApp</Title>
         <Description>Micro-framework MVVM moderno para aplicações desktop em .NET (Avalonia UI e WPF) baseado em ReactiveUI e Microsoft.Extensions.</Description>
         <PackageTags>mvvm;reactiveui;avalonia;wpf;desktop;navigation;dialogs</PackageTags>

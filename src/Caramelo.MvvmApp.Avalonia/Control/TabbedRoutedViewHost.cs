@@ -90,8 +90,25 @@ public class TabbedRoutedViewHost : ContentControl, IActivatableView, ITabbedHos
     {
         coordinator = new TabbedHostCoordinator<TabItem>(
             this,
-            () => ViewLocator ?? MvvmApp.Current.Services.GetRequiredService<IViewLocator>(),
+            () => ViewLocator ?? MvvmApp.Current?.Services.GetRequiredService<IViewLocator>()
+                ?? throw new InvalidOperationException("IViewLocator não registrado."),
             MvvmApp.Current?.Services?.GetService<ILogger<TabbedRoutedViewHost>>());
+
+        if (Design.IsDesignMode)
+        {
+            Content = DefaultContent ?? new Border
+            {
+                Padding = new Thickness(16),
+                Child = new TextBlock
+                {
+                    Text = "TabbedRoutedViewHost (Design Preview)",
+                    Opacity = 0.55,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+            };
+            return;
+        }
 
         this.WhenActivated(disposables =>
         {

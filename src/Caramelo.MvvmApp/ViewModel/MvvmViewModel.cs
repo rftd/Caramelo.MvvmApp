@@ -2,6 +2,7 @@ using Caramelo.MvvmApp.Navigation;
 using Caramelo.MvvmApp.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using ReactiveUI.Reactive;
 using ReactiveUI.SourceGenerators;
 
@@ -17,6 +18,15 @@ public abstract partial class MvvmViewModel : ReactiveObject, IMvvmViewModel, IR
     #endregion Fields
 
     #region Constructors
+
+    protected MvvmViewModel()
+    {
+        Service = null!;
+        Navigation = null!;
+        Dialogs = null!;
+        Log = NullLogger.Instance;
+        IsBusy = false;
+    }
 
     protected MvvmViewModel(IServiceProvider service)
     {
@@ -80,6 +90,10 @@ public abstract partial class MvvmViewModel : ReactiveObject, IMvvmViewModel, IR
 
 public abstract class MvvmViewModel<TParameter> : MvvmViewModel, IMvvmViewModelParameter where TParameter : notnull
 {
+    protected MvvmViewModel()
+    {
+    }
+
     protected MvvmViewModel(IServiceProvider service) : base(service)
     {
     }
@@ -94,6 +108,10 @@ public abstract class MvvmViewModel<TParameter> : MvvmViewModel, IMvvmViewModelP
 
 public abstract class MvvmResultViewModel<TResult> : MvvmViewModel, IMvvmViewModelResult where TResult : notnull
 {
+    protected MvvmResultViewModel()
+    {
+    }
+
     protected MvvmResultViewModel(IServiceProvider service) : base(service)
     {
     }
@@ -103,6 +121,10 @@ public abstract class MvvmViewModel<TParameter, TResult> : MvvmResultViewModel<T
     where TParameter : notnull
     where TResult : notnull
 {
+    protected MvvmViewModel()
+    {
+    }
+
     protected MvvmViewModel(IServiceProvider service) : base(service)
     {
     }

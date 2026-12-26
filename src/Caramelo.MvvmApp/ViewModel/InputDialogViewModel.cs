@@ -15,6 +15,14 @@ public sealed class InputDialogViewModel : MvvmDialogViewModel<DialogMessageOpti
 
     #region Constructors
 
+    public InputDialogViewModel()
+    {
+        Title = "Entrada";
+        Message = "Informe o valor:";
+        ConfirmCommand = ReactiveCommand.Create(OnConfirmButtonPressed);
+        CancelCommand = ReactiveCommand.Create(OnCancelButtonPressed);
+    }
+
     public InputDialogViewModel(IServiceProvider service) : base(service)
     {
         ConfirmCommand = ReactiveCommand.Create(OnConfirmButtonPressed);

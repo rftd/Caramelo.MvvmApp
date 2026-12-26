@@ -13,12 +13,14 @@ public abstract class MvvmUserControl<TViewModel> : UserControl, IViewFor<TViewM
     {
         Loaded += (_, _) =>
         {
+            if (Design.IsDesignMode) return;
             ViewModel?.ViewAppearing();
             ViewModel?.ViewAppeared();
         };
 
         Unloaded += (_, _) =>
         {
+            if (Design.IsDesignMode) return;
             ViewModel?.ViewDisappearing();
             ViewModel?.ViewDisappeared();
         };

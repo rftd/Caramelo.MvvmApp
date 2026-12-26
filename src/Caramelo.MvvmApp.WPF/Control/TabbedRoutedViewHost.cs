@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Reactive.Disposables;
 using System.Threading.Tasks;
 using System.Windows;
@@ -81,6 +82,9 @@ public class TabbedRoutedViewHost : ContentControl, IActivatableView, ITabbedHos
             this,
             () => ViewLocator ?? MvvmApp.Current.Services.GetRequiredService<IViewLocator>(),
             MvvmApp.Current?.Services?.GetService<ILogger<TabbedRoutedViewHost>>());
+
+        if (DesignerProperties.GetIsInDesignMode(this))
+            return;
 
         this.WhenActivated(disposables =>
         {
